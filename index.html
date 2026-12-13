@@ -334,7 +334,7 @@
 <header>
   <div class="brand-wrap">
     <div class="brand">🎲 LUDO ARENA</div>
-    <div class="pid-sub" id="hdrPid">Player ID: ----------</div>
+    <div class="pid-sub" id="hdrPid">ID: ----------</div>
   </div>
   <div class="hdr-right">
     <button class="snd-btn" id="sndBtn" onclick="toggleSound()">🔊 Sound ON</button>
@@ -345,7 +345,7 @@
 <div class="wrap">
   <!-- Fixed 10-Digit Player ID Bar -->
   <div class="id-bar">
-    <div class="id-tag">आपकी Player ID: <b id="myPidText">----------</b></div>
+    <div class="id-tag">Player ID: <b id="myPidText">----------</b></div>
     <span class="lock-tag">🔒 Fixed 10-Digit ID</span>
   </div>
 
@@ -374,7 +374,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
         <div>
           <b id="matchTitle" style="color:var(--gold);font-size:15px;">Match</b>
-          <div id="feed" class="muted" style="color:#f1f5f9;margin:2px 0 0;">आपकी बारी! पासा रोल करें।</div>
+          <div id="feed" class="muted" style="color:#f1f5f9;margin:2px 0 0;">पासा रोल करें।</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
           <div id="diceDisplay" style="background:#fff;color:#090d14;width:40px;height:40px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:21px;box-shadow:0 3px 8px rgba(0,0,0,0.4);">🎲</div>
@@ -449,21 +449,21 @@
 
       <div id="adminBody" style="display:none">
         <div class="info-box">
-          आपकी 10-Digit Player ID: <b id="adminMyPid" style="color:#38bdf8;font-family:monospace;">----------</b><br>
-          वॉलेट बैलेंस: <b id="adminBal" style="color:#4ade80;">₹0</b>
+          ID: <b id="adminMyPid" style="color:#38bdf8;font-family:monospace;">----------</b><br>
+          बैलेंस: <b id="adminBal" style="color:#4ade80;">₹0</b> | Coins: <b id="adminCoinTotal" style="color:var(--gold);">0 Coins</b>
         </div>
 
-        <label class="muted" style="display:block;margin-top:10px;">10-Digit Player ID चुनें या डालें:</label>
+        <label class="muted" style="display:block;margin-top:10px;">Player ID चुनें या डालें (जिस ID में Coins जोड़ने हैं):</label>
         <select id="adminPidSelect" onchange="syncAdminPidInput()"></select>
         <input id="adminTargetPid" type="text" maxlength="10" placeholder="10-Digit Player ID डालें">
 
-        <input id="addAmtInput" type="number" min="1" placeholder="Free ₹ राशि डालें">
-        <button class="green-cta" onclick="adminAddFreeRupees()">ADD FREE ₹</button>
+        <input id="addCoinInput" type="number" min="1" placeholder="Coins डालें">
+        <button class="green-cta" onclick="adminAddCoinsById()">ADD COINS TO PLAYER ID</button>
         <p id="adminMsg" class="muted" style="color:#4ade80;margin-top:8px;"></p>
 
         <div class="info-box" style="margin-top:10px;">
-          <b>10-Digit Player ID Balance Records:</b>
-          <div id="playerBalLog" style="margin-top:6px;font-family:monospace;line-height:1.5;"></div>
+          <b>Player ID Coins Records:</b>
+          <div id="playerCoinLog" style="margin-top:6px;font-family:monospace;line-height:1.5;"></div>
         </div>
 
         <div id="reqList" style="margin-top:12px;"></div>
@@ -472,7 +472,7 @@
   </section>
 
   <div class="footer-note">
-    नोट: यह ब्राउज़र ऐप UI/सिमुलेशन है; बिना सर्वर बैकएंड के अलग डिवाइस का डेटा अपने-आप सिंक नहीं होता और इसमें दिखने वाले QR/राशि का कोई वास्तविक मौद्रिक या बैंकिंग लेनदेन नहीं है।
+    नोट: यह ब्राउज़र ऐप सिमुलेशन के रूप में चलता है; बिना बैकएंड सर्वर के अलग डिवाइस का डेटा अपने-आप सिंक नहीं होता और इसमें दिखने वाले QR/राशि/कॉइन का कोई वास्तविक मौद्रिक या बैंकिंग लेनदेन नहीं है।
   </div>
 </div>
 
@@ -536,6 +536,7 @@ function toggleSound() {
 // --- UNIQUE 10-DIGIT PLAYER IDS (PERSISTED PER USER, LOCKED) ---
 const STORAGE_PID_KEY = 'ludo_arena_fixed_10digit_pid_v1';
 const STORAGE_BAL_KEY = 'ludo_arena_wallet_bal_v1';
+const STORAGE_COINS_KEY = 'ludo_arena_coins_map_v1';
 
 function secureRandomDigit(min, max) {
   const range = max - min + 1;
@@ -596,9 +597,24 @@ function saveBalance(val) {
   } catch (e) {}
 }
 
-const usedIds = new Set();
+function loadCoinsMap() {
+  try {
+    const raw = localStorage.getItem(STORAGE_COINS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch (e) {}
+  return {};
+}
+
+function saveCoinsMap(mapObj) {
+  try {
+    localStorage.setItem(STORAGE_COINS_KEY, JSON.stringify(mapObj));
+  } catch (e) {}
+}
+
 const myPlayerId = loadOrCreateMy10DigitId();
-usedIds.add(myPlayerId);
 
 function createMatchPlayers() {
   const matchUsed = new Set([myPlayerId]);
@@ -607,12 +623,10 @@ function createMatchPlayers() {
 
 let playerIds = createMatchPlayers();
 let balance = loadSavedBalance();
-let playerBalMap = {
-  [playerIds[0]]: balance,
-  [playerIds[1]]: 0,
-  [playerIds[2]]: 0,
-  [playerIds[3]]: 0
-};
+let playerCoinsMap = loadCoinsMap();
+playerIds.forEach(pid => {
+  if (typeof playerCoinsMap[pid] !== 'number') playerCoinsMap[pid] = 0;
+});
 
 let wAmount = 250;
 let addRupees = 20;
@@ -624,48 +638,46 @@ const $ = id => document.getElementById(id);
 
 function refreshAdminPlayerDropdown() {
   const sel = $('adminPidSelect');
-  sel.innerHTML = [
-    `<option value="${playerIds[0]}">${playerIds[0]} (आप / Player 1)</option>`,
-    `<option value="${playerIds[1]}">${playerIds[1]} (Player 2)</option>`,
-    `<option value="${playerIds[2]}">${playerIds[2]} (Player 3)</option>`,
-    `<option value="${playerIds[3]}">${playerIds[3]} (Player 4)</option>`
-  ].join('');
-  if (!/^\d{10}$/.test($('adminTargetPid').value)) {$('adminTargetPid').value = myPlayerId;
+  sel.innerHTML = playerIds.map(pid => `<option value="${pid}">${pid}</option>`).join('');
+  if (!/^\d{10}$/.test($('adminTargetPid').value)) {
+    $('adminTargetPid').value = myPlayerId;
   }
 }
 
 function initFixedIdsUI() {
-  $('hdrPid').textContent = `Player ID: ${myPlayerId}`;
+  $('hdrPid').textContent = `ID: ${myPlayerId}`;
   $('myPidText').textContent = myPlayerId;
   $('adminMyPid').textContent = myPlayerId;
   refreshAdminPlayerDropdown();
-  renderPlayerBalLog();
+  renderPlayerCoinLog();
 }
 
 function syncAdminPidInput() {
-  $('adminTargetPid').value =$('adminPidSelect').value;
+  $('adminTargetPid').value = $('adminPidSelect').value;
 }
 
-function renderPlayerBalLog() {
-  const lines = Object.entries(playerBalMap)
-    .map(([pid, amt]) => `${pid}: ₹${amt}`)
+function renderPlayerCoinLog() {
+  saveCoinsMap(playerCoinsMap);
+  const lines = Object.entries(playerCoinsMap)
+    .map(([pid, c]) => `${pid}: ${c} Coins`)
     .join('<br>');
-  if ($('playerBalLog'))$('playerBalLog').innerHTML = lines;
+  if ($('playerCoinLog')) $('playerCoinLog').innerHTML = lines || `${myPlayerId}: 0 Coins`;
+  if ($('adminCoinTotal')) $('adminCoinTotal').textContent = `${playerCoinsMap[myPlayerId] || 0} Coins`;
 }
 
 function refreshWallet() {
-  playerBalMap[myPlayerId] = balance;
   saveBalance(balance);
   $('balance').textContent = '₹' + balance;
   $('adminBal').textContent = '₹' + balance;
-  renderPlayerBalLog();
+  renderPlayerCoinLog();
 }
 
 function showPage(id) {
   playKhatSound(300, 0.045, 'triangle', 0.12);
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('activeTab'));
-  $(id).classList.add('active');$('tab-' + id).classList.add('activeTab');
+  $(id).classList.add('active');
+  $('tab-' + id).classList.add('activeTab');
 }
 
 function selectAddRupees(amt, btn) {
@@ -688,7 +700,8 @@ function submitPayment() {
   }
   playKhatSound(420, 0.07, 'triangle', 0.16);
   requests.push({ id: Date.now(), pid: myPlayerId, amount: addRupees, utr });
-  $('utrInput').value = '';$('payMsg').textContent = `Request भेज दी गई (ID: ${myPlayerId} • ₹${addRupees}, UTR: ${utr}).`;
+  $('utrInput').value = '';
+  $('payMsg').textContent = `Request भेज दी गई (ID: ${myPlayerId} • ₹${addRupees}, UTR: ${utr}).`;
   renderRequests();
 }
 
@@ -710,12 +723,11 @@ function approveReq(id) {
   if (idx > -1) {
     playKhatSound(480, 0.08, 'triangle', 0.18);
     const req = requests[idx];
-    playerBalMap[req.pid] = (playerBalMap[req.pid] || 0) + req.amount;
-    if (req.pid === myPlayerId) balance = playerBalMap[myPlayerId];
+    if (req.pid === myPlayerId) balance += req.amount;
     requests.splice(idx, 1);
     refreshWallet();
     renderRequests();
-    $('adminMsg').textContent = `ID ${req.pid} में ₹${req.amount} जोड़ दिए गए।`;
+    $('adminMsg').textContent = `ID ${req.pid} के लिए ₹${req.amount} स्वीकृत किया गया।`;
   }
 }
 
@@ -743,14 +755,16 @@ function submitWithdraw() {
   const row = document.createElement('div');
   row.className = 'status-row';
   row.innerHTML = `<div><b>₹${wAmount} Withdrawal (UPI)</b><br><span class="muted" style="margin:0;">ID: ${myPlayerId} • UPI: ${upi}</span></div><span class="badge-ok">SUBMITTED</span>`;
-  $('withdrawHistory').prepend(row);$('withdrawUpi').value = '';
+  $('withdrawHistory').prepend(row);
+  $('withdrawUpi').value = '';
 }
 
 function loginAdmin() {
   if ($('passInput').value === '@hasnain0.1') {
     playKhatSound(440, 0.07, 'triangle', 0.16);
     $('loginBox').style.display = 'none';
-    $('adminBody').style.display = 'block';$('adminTargetPid').value = myPlayerId;
+    $('adminBody').style.display = 'block';
+    $('adminTargetPid').value = myPlayerId;
     renderRequests();
   } else {
     playKhatSound(170, 0.12, 'sawtooth', 0.15);
@@ -758,24 +772,22 @@ function loginAdmin() {
   }
 }
 
-function adminAddFreeRupees() {
-  const targetPid = ($('adminTargetPid').value || myPlayerId).trim();
-  const n = Number($('addAmtInput').value);
+function adminAddCoinsById() {
+  const targetPid = ($('adminTargetPid').value || '').trim();
+  const n = Number($('addCoinInput').value);
   if (!/^\d{10}$/.test(targetPid)) {
-    alert('कृपया 10-digit Player ID डालें।');
+    alert('कृपया सही 10-digit Player ID डालें।');
     return;
   }
   if (n > 0 && Number.isFinite(n)) {
     playKhatSound(460, 0.08, 'triangle', 0.18);
     const addVal = Math.floor(n);
-    playerBalMap[targetPid] = (playerBalMap[targetPid] || 0) + addVal;
-    if (targetPid === myPlayerId) {
-      balance = playerBalMap[myPlayerId];
-    }
-    refreshWallet();
-    $('addAmtInput').value = '';$('adminMsg').textContent = `✅ Player ID [${targetPid}] में ₹${addVal} जोड़ दिए गए!`;
+    playerCoinsMap[targetPid] = (playerCoinsMap[targetPid] || 0) + addVal;
+    $('addCoinInput').value = '';
+    renderPlayerCoinLog();
+    $('adminMsg').textContent = `✅ Player ID [${targetPid}] में ${addVal} Coins जोड़ दिए गए! (कुल: ${playerCoinsMap[targetPid]} Coins)`;
   } else {
-    alert('सही राशि डालें।');
+    alert('सही Coins संख्या डालें।');
   }
 }
 
@@ -794,12 +806,7 @@ const HOME_PATHS = {
 };
 const START_OFFSETS = [0, 13, 26, 39];
 const SAFE_INDICES = [0, 8, 13, 21, 26, 34, 39, 47];
-const PLAYERS = [
-  { label: 'आप', cls: 't-red' },
-  { label: 'P2', cls: 't-green' },
-  { label: 'P3', cls: 't-yellow' },
-  { label: 'P4', cls: 't-blue' }
-];
+const TOKEN_CLASSES = ['t-red', 't-green', 't-yellow', 't-blue'];
 
 let tokens = [[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]];
 let entryCost = 0, turn = 0, diceVal = 0, canPick = false, playing = false;
@@ -812,31 +819,228 @@ function buildEntries() {
 
 function startMatch(cost) {
   if (balance < cost) {
-    alert('वॉलेट में पर्याप्त बैलेंस नहीं है। पहले ADD ₹ & PAYOUT या ADMIN से राशि जोड़ें।');
+    alert('वॉलेट में पर्याप्त बैलेंस नहीं है। पहले ADD ₹ & PAYOUT या ADMIN से बैलेंस जोड़ें।');
     showPage('walletPage');
     return;
   }
   playKhatSound(360, 0.07, 'triangle', 0.16);
   balance -= cost;
   playerIds = createMatchPlayers();
-  playerBalMap = {
-    [playerIds[0]]: balance,
-    [playerIds[1]]: 0,
-    [playerIds[2]]: 0,
-    [playerIds[3]]: 0
-  };
+  playerIds.forEach(pid => {
+    if (typeof playerCoinsMap[pid] !== 'number') playerCoinsMap[pid] = 0;
+  });
   refreshAdminPlayerDropdown();
   refreshWallet();
   entryCost = cost;
   tokens = [[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]];
   turn = 0; diceVal = 0; canPick = false; playing = true;
   $('lobbyPanel').style.display = 'none';
-  $('match').style.display = 'block';$('matchTitle').textContent = `₹${cost} Match (Win ₹${cost * 2})`;
-  $('feed').textContent = `आपकी बारी (${myPlayerId})! ROLL दबाएं।`;
+  $('match').style.display = 'block';
+  $('matchTitle').textContent = `₹${cost} Match (Win ₹${cost * 2})`;
+  $('feed').textContent = `ID ${myPlayerId} — ROLL दबाएं।`;
   $('roll').disabled = false;
   drawBoard();
   drawPlayers();
 }
 
 function coords(p, step) {
-  if (step < 0 || step >= 
+  if (step < 0 || step >= 56) return null;
+  return step <= 50 ? MAIN_PATH[(START_OFFSETS[p] + step) % 52] : HOME_PATHS[p][step - 51];
+}
+
+function drawBoard(movable = []) {
+  const b = $('board'); b.innerHTML = '';
+  const map = Array.from({ length: 15 }, () => Array(15).fill(null));
+  for (let r = 0; r < 15; r++) for (let c = 0; c < 15; c++) {
+    if ((r < 6 && c < 6) || (r < 6 && c > 8) || (r > 8 && c < 6) || (r > 8 && c > 8)) continue;
+    if (r >= 6 && r <= 8 && c >= 6 && c <= 8) continue;
+    const d = document.createElement('div'); d.className = 'cell';
+    d.style.gridRow = r + 1; d.style.gridColumn = c + 1;
+    if ((r === 7 && c >= 1 && c <= 5) || (r === 6 && c === 1)) d.classList.add('bg-red');
+    if ((c === 7 && r >= 1 && r <= 5) || (r === 1 && c === 8)) d.classList.add('bg-green');
+    if ((r === 7 && c >= 9 && c <= 13) || (r === 8 && c === 13)) d.classList.add('bg-yellow');
+    if ((c === 7 && r >= 9 && r <= 13) || (r === 13 && c === 6)) d.classList.add('bg-blue');
+    SAFE_INDICES.forEach(i => { const [sr, sc] = MAIN_PATH[i]; if (sr === r && sc === c) d.classList.add('safe-star'); });
+    b.appendChild(d); map[r][c] = d;
+  }
+  const yards = [
+    { r: '1/7', c: '1/7', bg: 'bg-red', p: 0 },
+    { r: '1/7', c: '10/16', bg: 'bg-green', p: 1 },
+    { r: '10/16', c: '10/16', bg: 'bg-yellow', p: 2 },
+    { r: '10/16', c: '1/7', bg: 'bg-blue', p: 3 }
+  ];
+  yards.forEach(y => {
+    const yd = document.createElement('div'); yd.className = `yard ${y.bg}`;
+    yd.style.gridRow = y.r; yd.style.gridColumn = y.c;
+    for (let t = 0; t < 4; t++) {
+      const s = document.createElement('div'); s.className = 'yard-slot';
+      if (tokens[y.p][t] === -1) s.appendChild(makeToken(y.p, t, y.p === 0 && movable.includes(t)));
+      yd.appendChild(s);
+    }
+    b.appendChild(yd);
+  });
+  const home = document.createElement('div'); home.className = 'home-center'; home.textContent = 'HOME'; b.appendChild(home);
+  for (let p = 0; p < 4; p++) for (let t = 0; t < 4; t++) {
+    const st = tokens[p][t];
+    if (st >= 0 && st < 56) {
+      const [r, c] = coords(p, st);
+      if (map[r][c]) map[r][c].appendChild(makeToken(p, t, p === 0 && movable.includes(t)));
+    }
+  }
+}
+
+function makeToken(p, t, active) {
+  const el = document.createElement('div');
+  el.className = `token ${TOKEN_CLASSES[p]}` + (active ? ' movable' : '');
+  if (active) el.onclick = () => moveToken(0, t);
+  return el;
+}
+
+function drawPlayers() {
+  $('players').innerHTML = playerIds.map((pid, i) => `
+    <div class="p-card ${i === turn ? 'activeTurn' : ''}">
+      <span class="p-id-mini">${pid}</span>
+      <span class="muted" style="margin:0;">Home: ${tokens[i].filter(x => x === 56).length}/4</span>
+    </div>
+  `).join('');
+}
+
+function validMoves(p, d) {
+  const res = [];
+  tokens[p].forEach((st, i) => { if ((st === -1 && d === 6) || (st >= 0 && st + d <= 56)) res.push(i); });
+  return res;
+}
+
+function willCapture(p, nextStep) {
+  if (nextStep < 0 || nextStep > 50) return false;
+  const g = (START_OFFSETS[p] + nextStep) % 52;
+  if (SAFE_INDICES.includes(g)) return false;
+  for (let op = 0; op < 4; op++) {
+    if (op === p) continue;
+    for (let ot = 0; ot < 4; ot++) {
+      const ost = tokens[op][ot];
+      if (ost >= 0 && ost <= 50 && ((START_OFFSETS[op] + ost) % 52) === g) return true;
+    }
+  }
+  return false;
+}
+
+function rollDice() {
+  if (!playing || turn !== 0 || canPick) return;
+  $('roll').disabled = true;
+  playDiceKhatSequence(() => {
+    diceVal = 1 + Math.floor(Math.random() * 6);
+    $('diceDisplay').textContent = diceVal;
+    playKhatSound(390, 0.06, 'triangle', 0.16);
+    const mv = validMoves(0, diceVal);
+    if (!mv.length) {
+      $('feed').textContent = `पासा ${diceVal}: कोई चाल नहीं।`;
+      setTimeout(nextPlayer, 700);
+    } else {
+      canPick = true;
+      $('feed').textContent = `पासा ${diceVal}: अपनी मनचाही चमकती गोटी पर टैप करें।`;
+      drawBoard(mv);
+    }
+  });
+}
+
+function moveToken(p, t) {
+  canPick = false;
+  playKhatSound(290, 0.065, 'triangle', 0.18);
+  let bonus = (diceVal === 6);
+  let capturedAny = false;
+
+  tokens[p][t] = tokens[p][t] === -1 ? 0 : tokens[p][t] + diceVal;
+  if (tokens[p][t] === 56) {
+    bonus = true;
+    playKhatSound(520, 0.08, 'triangle', 0.18);
+  } else if (tokens[p][t] <= 50) {
+    const g = (START_OFFSETS[p] + tokens[p][t]) % 52;
+    if (!SAFE_INDICES.includes(g)) {
+      for (let op = 0; op < 4; op++) {
+        if (op === p) continue;
+        for (let ot = 0; ot < 4; ot++) {
+          if (tokens[op][ot] >= 0 && tokens[op][ot] <= 50 && ((START_OFFSETS[op] + tokens[op][ot]) % 52) === g) {
+            tokens[op][ot] = -1;
+            bonus = true;
+            capturedAny = true;
+            playKhatSound(185, 0.12, 'sawtooth', 0.19);
+          }
+        }
+      }
+    }
+  }
+
+  if (capturedAny) {
+    $('feed').textContent = `${playerIds[p]} ने गोटी काट दी!`;
+  }
+
+  drawBoard(); drawPlayers();
+  if (tokens[p].every(x => x === 56)) {
+    playing = false;
+    if (p === 0) {
+      playKhatSound(560, 0.14, 'triangle', 0.2);
+      balance += entryCost * 2;
+      refreshWallet();
+      alert(`बधाई हो! ${myPlayerId} जीत गया (+₹${entryCost * 2})`);
+    } else {
+      playKhatSound(210, 0.12, 'triangle', 0.15);
+      alert(`${playerIds[p]} मैच जीत गया।`);
+    }
+    $('lobbyPanel').style.display = 'block';
+    return;
+  }
+  if (bonus) {
+    if (p === 0) {
+      $('feed').textContent = capturedAny ? 'गोटी कटी + बोनस ROLL! फिर से ROLL करें।' : 'बोनस चांस! फिर से ROLL करें।';
+      $('roll').disabled = false;
+    } else setTimeout(botStep, 550);
+  } else setTimeout(nextPlayer, 500);
+}
+
+function nextPlayer() {
+  if (!playing) return;
+  turn = (turn + 1) % 4;
+  drawPlayers();
+  if (turn === 0) {
+    $('feed').textContent = `ID ${myPlayerId} — ROLL करें।`;
+    $('roll').disabled = false;
+  } else {
+    $('feed').textContent = `ID ${playerIds[turn]}...`;
+    setTimeout(botStep, 550);
+  }
+}
+
+function chooseBotMove(p, mv, d) {
+  for (const idx of mv) {
+    const nextSt = tokens[p][idx] === -1 ? 0 : tokens[p][idx] + d;
+    if (willCapture(p, nextSt)) return idx;
+  }
+  for (const idx of mv) {
+    if (tokens[p][idx] === -1) return idx;
+  }
+  return mv[Math.floor(Math.random() * mv.length)];
+}
+
+function botStep() {
+  if (!playing || turn === 0) return;
+  playDiceKhatSequence(() => {
+    diceVal = 1 + Math.floor(Math.random() * 6);
+    $('diceDisplay').textContent = diceVal;
+    playKhatSound(350, 0.055, 'triangle', 0.14);
+    const mv = validMoves(turn, diceVal);
+    if (!mv.length) setTimeout(nextPlayer, 550);
+    else {
+      const chosen = chooseBotMove(turn, mv, diceVal);
+      setTimeout(() => moveToken(turn, chosen), 380);
+    }
+  });
+}
+
+buildEntries();
+initFixedIdsUI();
+selectAddRupees(20, document.querySelector('#addOptions .opt-btn'));
+refreshWallet();
+</script>
+</body>
+</html>
