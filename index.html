@@ -119,6 +119,7 @@
   }
   button.opt-btn:active { transform: scale(0.97); }
   button.opt-btn.selected { background: var(--blue); border-color: #60a5fa; }
+  button.opt-btn:disabled { opacity: 0.48; cursor: not-allowed; }
 
   input {
     width: 100%;
@@ -212,6 +213,30 @@
     box-shadow: 0 4px 16px rgba(0,0,0,0.4);
   }
 
+  .match-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .timer-pill {
+    background: #172336;
+    border: 1px solid #38bdf8;
+    color: #7dd3fc;
+    font-weight: 900;
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-family: monospace;
+    white-space: nowrap;
+  }
+  .timer-pill.urgent {
+    border-color: #f87171;
+    color: #fca5a5;
+    background: #3b1318;
+  }
+
   .board-frame {
     background: #1c283b;
     padding: 8px;
@@ -262,38 +287,88 @@
     border: 2px solid rgba(0,0,0,0.12);
   }
 
+  /* Left = Red, Top = Green, Right = Yellow, Bottom = Blue */
   .home-center {
     grid-column: 7 / 10;
     grid-row: 7 / 10;
-    background: conic-gradient(
-      from 45deg,
-      #10b981 0deg 90deg,
-      #eab308 90deg 180deg,
-      #3b82f6 180deg 270deg,
-      #ef4444 270deg 360deg
-    );
+    position: relative;
+    background: #ffffff;
+    border: 2px solid #0f172a;
+    overflow: hidden;
+  }
+  .tri-red {
+    position: absolute; inset: 0;
+    background: #ef4444;
+    clip-path: polygon(0 0, 50% 50%, 0 100%);
+  }
+  .tri-green {
+    position: absolute; inset: 0;
+    background: #10b981;
+    clip-path: polygon(0 0, 100% 0, 50% 50%);
+  }
+  .tri-yellow {
+    position: absolute; inset: 0;
+    background: #eab308;
+    clip-path: polygon(100% 0, 100% 100%, 50% 50%);
+  }
+  .tri-blue {
+    position: absolute; inset: 0;
+    background: #3b82f6;
+    clip-path: polygon(0 100%, 100% 100%, 50% 50%);
+  }
+  .home-label {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #fff;
+    color: #ffffff;
     font-weight: 900;
-    font-size: 11px;
-    text-shadow: 0 1px 3px #000;
-    border: 2px solid #0f172a;
+    font-size: 10px;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.85);
+    pointer-events: none;
   }
 
+  /* Classic Ludo Goti (Pawn) Design */
   .token {
-    width: 78%;
-    height: 78%;
+    width: 82%;
+    height: 82%;
     border-radius: 50%;
     border: 2px solid #ffffff;
-    box-shadow: 0 3px 6px rgba(0,0,0,0.55), inset 0 -2px 3px rgba(0,0,0,0.35);
+    position: relative;
+    box-shadow:
+      0 3px 6px rgba(0,0,0,0.55),
+      inset 0 -3px 4px rgba(0,0,0,0.45),
+      inset 0 2px 3px rgba(255,255,255,0.65);
     transition: transform 0.15s;
   }
-  .t-red { background: radial-gradient(circle at 30% 30%, #ff8a8a, #b91c1c); }
-  .t-green { background: radial-gradient(circle at 30% 30%, #6ee7b7, #047857); }
-  .t-yellow { background: radial-gradient(circle at 30% 30%, #fde047, #b45309); }
-  .t-blue { background: radial-gradient(circle at 30% 30%, #93c5fd, #1d4ed8); }
+  .token::before {
+    content: '';
+    position: absolute;
+    top: 22%;
+    left: 24%;
+    width: 52%;
+    height: 52%;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,0.85);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.35);
+  }
+  .token::after {
+    content: '';
+    position: absolute;
+    top: 38%;
+    left: 40%;
+    width: 20%;
+    height: 20%;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.8);
+  }
+  .t-red { background: radial-gradient(circle at 32% 28%, #ff9b9b, #dc2626 55%, #7f1d1d 100%); }
+  .t-green { background: radial-gradient(circle at 32% 28%, #86efac, #059669 55%, #064e3b 100%); }
+  .t-yellow { background: radial-gradient(circle at 32% 28%, #fef08a, #eab308 55%, #854d0e 100%); }
+  .t-blue { background: radial-gradient(circle at 32% 28%, #93c5fd, #2563eb 55%, #1e3a8a 100%); }
 
   .movable {
     animation: pulse 0.65s infinite alternate;
@@ -302,7 +377,38 @@
   }
   @keyframes pulse {
     from { transform: scale(0.95); }
-    to { transform: scale(1.22); }
+    to { transform: scale(1.2); }
+  }
+
+  .bottom-controls {
+    margin-top: 10px;
+    background: #090e17;
+    border: 1px solid #24354f;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .dice-box {
+    background: #fff;
+    color: #090d14;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 22px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.45);
+    flex-shrink: 0;
+  }
+  .roll-bottom-btn {
+    flex: 1;
+    padding: 12px 14px;
+    font-size: 14px;
   }
 
   .players-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
@@ -319,14 +425,6 @@
 
   .page { display: none; }
   .page.active { display: block; }
-  .footer-note {
-    background: #17130a;
-    border-left: 3px solid var(--gold);
-    padding: 9px 11px;
-    border-radius: 7px;
-    font-size: 11.5px;
-    color: #fde68a;
-  }
 </style>
 </head>
 <body>
@@ -371,19 +469,21 @@
     </div>
 
     <div class="panel" id="match" style="display:none">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+      <div class="match-top">
         <div>
           <b id="matchTitle" style="color:var(--gold);font-size:15px;">Match</b>
           <div id="feed" class="muted" style="color:#f1f5f9;margin:2px 0 0;">पासा रोल करें।</div>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <div id="diceDisplay" style="background:#fff;color:#090d14;width:40px;height:40px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:21px;box-shadow:0 3px 8px rgba(0,0,0,0.4);">🎲</div>
-          <button class="opt-btn selected" id="roll" onclick="rollDice()">ROLL</button>
-        </div>
+        <div class="timer-pill" id="turnTimer">20s</div>
       </div>
 
       <div class="board-frame">
         <div id="board"></div>
+      </div>
+
+      <div class="bottom-controls">
+        <div class="dice-box" id="diceDisplay">🎲</div>
+        <button class="opt-btn selected roll-bottom-btn" id="roll" onclick="rollDice()">ROLL DICE</button>
       </div>
 
       <div class="players-bar" id="players"></div>
@@ -469,10 +569,6 @@
       </div>
     </div>
   </section>
-
-  <div class="footer-note">
-    नोट: यह ब्राउज़र ऐप सिमुलेशन के रूप में चलता है; बिना बैकएंड सर्वर के अलग डिवाइस का डेटा अपने-आप सिंक नहीं होता और इसमें दिखने वाले QR/राशि का कोई वास्तविक मौद्रिक या बैंकिंग लेनदेन नहीं है।
-  </div>
 </div>
 
 <script>
@@ -813,7 +909,7 @@ function adminAddFreeRupeesById() {
   }
 }
 
-// --- LUDO ENGINE (FREE TOKEN CHOICE + CAPTURE) ---
+// --- LUDO ENGINE (20s ROLL TIMER + HOME BONUS + FREE TOKEN CHOICE + CAPTURE) ---
 const MAIN_PATH = [
   [6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],
   [1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],
@@ -832,6 +928,44 @@ const TOKEN_CLASSES = ['t-red', 't-green', 't-yellow', 't-blue'];
 
 let tokens = [[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]];
 let entryCost = 0, turn = 0, diceVal = 0, canPick = false, playing = false;
+let rollTimerId = null;
+let timeLeft = 20;
+
+function stopRollTimer() {
+  if (rollTimerId) {
+    clearInterval(rollTimerId);
+    rollTimerId = null;
+  }
+}
+
+function updateTimerDisplay(sec) {
+  const el = $('turnTimer');
+  if (!el) return;
+  el.textContent = `${sec}s`;
+  if (sec <= 5 && turn === 0 && playing) el.classList.add('urgent');
+  else el.classList.remove('urgent');
+}
+
+function startUserRollTimer() {
+  stopRollTimer();
+  timeLeft = 20;
+  updateTimerDisplay(timeLeft);
+  rollTimerId = setInterval(() => {
+    if (!playing || turn !== 0 || canPick) {
+      stopRollTimer();
+      return;
+    }
+    timeLeft--;
+    updateTimerDisplay(timeLeft);
+    if (timeLeft <= 0) {
+      stopRollTimer();
+      $('roll').disabled = true;
+      $('feed').textContent = '20s में ROLL नहीं किया — अगले खिलाड़ी की बारी!';
+      playKhatSound(200, 0.09, 'sawtooth', 0.14);
+      setTimeout(nextPlayer, 500);
+    }
+  }, 1000);
+}
 
 function buildEntries() {
   $('modes').innerHTML = entries.map(e => `
@@ -845,6 +979,7 @@ function startMatch(cost) {
     showPage('walletPage');
     return;
   }
+  stopRollTimer();
   playKhatSound(360, 0.07, 'triangle', 0.16);
   balance -= cost;
   playerIds = createMatchPlayers();
@@ -858,10 +993,11 @@ function startMatch(cost) {
   $('lobbyPanel').style.display = 'none';
   $('match').style.display = 'block';
   $('matchTitle').textContent = `₹${cost} Match (Win ₹${cost * 2})`;
-  $('feed').textContent = `ID ${myPlayerId} — ROLL दबाएं।`;
+  $('feed').textContent = `ID ${myPlayerId} — 20s में ROLL करें।`;
   $('roll').disabled = false;
   drawBoard();
   drawPlayers();
+  startUserRollTimer();
 }
 
 function coords(p, step) {
@@ -900,7 +1036,11 @@ function drawBoard(movable = []) {
     }
     b.appendChild(yd);
   });
-  const home = document.createElement('div'); home.className = 'home-center'; home.textContent = 'HOME'; b.appendChild(home);
+  const home = document.createElement('div');
+  home.className = 'home-center';
+  home.innerHTML = `<div class="tri-red"></div><div class="tri-green"></div><div class="tri-yellow"></div><div class="tri-blue"></div><div class="home-label">HOME</div>`;
+  b.appendChild(home);
+
   for (let p = 0; p < 4; p++) for (let t = 0; t < 4; t++) {
     const st = tokens[p][t];
     if (st >= 0 && st < 56) {
@@ -947,7 +1087,8 @@ function willCapture(p, nextStep) {
 }
 
 function rollDice() {
-  if (!playing || turn !== 0 || canPick) return;
+  if (!playing || turn !== 0 || canPick || $('roll').disabled) return;
+  stopRollTimer();
   $('roll').disabled = true;
   playDiceKhatSequence(() => {
     diceVal = 1 + Math.floor(Math.random() * 6);
@@ -970,10 +1111,12 @@ function moveToken(p, t) {
   playKhatSound(290, 0.065, 'triangle', 0.18);
   let bonus = (diceVal === 6);
   let capturedAny = false;
+  let reachedHome = false;
 
   tokens[p][t] = tokens[p][t] === -1 ? 0 : tokens[p][t] + diceVal;
   if (tokens[p][t] === 56) {
     bonus = true;
+    reachedHome = true;
     playKhatSound(520, 0.08, 'triangle', 0.18);
   } else if (tokens[p][t] <= 50) {
     const g = (START_OFFSETS[p] + tokens[p][t]) % 52;
@@ -994,11 +1137,15 @@ function moveToken(p, t) {
 
   if (capturedAny) {
     $('feed').textContent = `${playerIds[p]} ने गोटी काट दी!`;
+  } else if (reachedHome) {
+    $('feed').textContent = `${playerIds[p]} की गोटी HOME पहुँची — बोनस चांस!`;
   }
 
   drawBoard(); drawPlayers();
   if (tokens[p].every(x => x === 56)) {
+    stopRollTimer();
     playing = false;
+    $('roll').disabled = true;
     if (p === 0) {
       playKhatSound(560, 0.14, 'triangle', 0.2);
       balance += entryCost * 2;
@@ -1013,20 +1160,27 @@ function moveToken(p, t) {
   }
   if (bonus) {
     if (p === 0) {
-      $('feed').textContent = capturedAny ? 'गोटी कटी + बोनस ROLL! फिर से ROLL करें।' : 'बोनस चांस! फिर से ROLL करें।';
+      $('feed').textContent = reachedHome
+        ? 'HOME पहुँचने पर बोनस चांस! 20s में फिर से ROLL करें।'
+        : (capturedAny ? 'गोटी कटी + बोनस ROLL! फिर से ROLL करें।' : 'बोनस चांस! फिर से ROLL करें।');
       $('roll').disabled = false;
+      startUserRollTimer();
     } else setTimeout(botStep, 550);
   } else setTimeout(nextPlayer, 500);
 }
 
 function nextPlayer() {
   if (!playing) return;
+  stopRollTimer();
   turn = (turn + 1) % 4;
   drawPlayers();
   if (turn === 0) {
-    $('feed').textContent = `ID ${myPlayerId} — ROLL करें।`;
+    $('feed').textContent = `ID ${myPlayerId} — 20s में ROLL करें।`;
     $('roll').disabled = false;
+    startUserRollTimer();
   } else {
+    $('roll').disabled = true;
+    updateTimerDisplay(20);
     $('feed').textContent = `ID ${playerIds[turn]}...`;
     setTimeout(botStep, 550);
   }
@@ -1035,7 +1189,7 @@ function nextPlayer() {
 function chooseBotMove(p, mv, d) {
   for (const idx of mv) {
     const nextSt = tokens[p][idx] === -1 ? 0 : tokens[p][idx] + d;
-    if (willCapture(p, nextSt)) return idx;
+    if (nextSt === 56 || willCapture(p, nextSt)) return idx;
   }
   for (const idx of mv) {
     if (tokens[p][idx] === -1) return idx;
