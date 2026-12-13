@@ -360,13 +360,13 @@
   <section id="game" class="page active">
     <div class="panel" id="lobbyPanel">
       <h2>MATCH ENTRY</h2>
-      <p class="muted">एंट्री चुनें और 3 खिलाड़ियों के साथ Ludo खेलें</p>
+      <p class="muted">एंट्री चुनें (₹20, ₹40, ₹50, ₹100) — जीतने पर डबल राशि</p>
       <div class="grid-2" id="modes"></div>
       <div class="info-box" style="margin-top:10px;">
-        • ₹10 Entry → जीत पर <b>₹20</b><br>
-        • ₹20 Entry → जीत पर <b>₹40</b><br>
-        • ₹40 Entry → जीत पर <b>₹80</b><br>
-        • ₹50 Entry → जीत पर <b>₹100</b>
+        • ₹20 Entry → जीतने पर <b>₹40</b><br>
+        • ₹40 Entry → जीतने पर <b>₹80</b><br>
+        • ₹50 Entry → जीतने पर <b>₹100</b><br>
+        • ₹100 Entry → जीतने पर <b>₹200</b>
       </div>
     </div>
 
@@ -539,7 +539,6 @@ function gen10DigitId() {
   for (let i = 0; i < 10; i++) {
     s += Math.floor(Math.random() * 10);
   }
-  // Ensure first digit is not 0
   if (s[0] === '0') s = String(1 + Math.floor(Math.random() * 9)) + s.slice(1);
   return s;
 }
@@ -560,7 +559,7 @@ let addRupees = 20;
 let requests = [];
 const UPI_ID = "9250052535@fam";
 const PAYEE_NAME = "Hasnain Raza";
-const entries = [10, 20, 40, 50];
+const entries = [20, 40, 50, 100];
 const $ = id => document.getElementById(id);
 
 function initFixedIdsUI() {
