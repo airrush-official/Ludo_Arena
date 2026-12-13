@@ -26,7 +26,6 @@
     min-height: 100vh;
   }
 
-  /* Top Bar */
   header {
     display: flex;
     justify-content: space-between;
@@ -43,14 +42,14 @@
   .brand { font-weight: 900; font-size: 18px; letter-spacing: 0.6px; color: var(--gold); }
   .pid-sub { font-size: 11px; color: #7dd3fc; font-family: monospace; }
   .hdr-right { display: flex; align-items: center; gap: 7px; }
-  .coin-pill {
+  .bal-pill {
     background: #172336;
     border: 1px solid #324869;
-    padding: 6px 11px;
+    padding: 6px 12px;
     border-radius: 999px;
     font-weight: 800;
-    font-size: 13px;
-    color: var(--gold);
+    font-size: 14px;
+    color: #4ade80;
     white-space: nowrap;
   }
   .snd-btn {
@@ -66,7 +65,6 @@
 
   .wrap { max-width: 560px; margin: auto; padding: 12px; }
 
-  /* Player ID Bar */
   .id-bar {
     background: var(--card);
     border: 1px solid var(--line);
@@ -80,19 +78,9 @@
     flex-wrap: wrap;
   }
   .id-tag { font-size: 12.5px; color: var(--muted); }
-  .id-tag b { color: #38bdf8; font-family: monospace; font-size: 13.5px; }
-  .mini-btn {
-    padding: 6px 10px;
-    border-radius: 7px;
-    border: 1px solid #324869;
-    background: #18263b;
-    color: #e2e8f0;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-  }
+  .id-tag b { color: #38bdf8; font-family: monospace; font-size: 13.5px; letter-spacing: 0.5px; }
+  .lock-tag { font-size: 11px; color: #94a3b8; background: #142033; padding: 4px 8px; border-radius: 6px; border: 1px solid #283b57; }
 
-  /* Navigation Tabs */
   .tabs { display: grid; grid-template-columns: 1fr 1fr 0.8fr; gap: 8px; margin-bottom: 12px; }
   .tabs button {
     padding: 10px 8px;
@@ -207,7 +195,6 @@
     font-size: 11px;
   }
 
-  /* QR Box */
   .qr-panel {
     margin-top: 12px;
     background: #090e17;
@@ -225,7 +212,6 @@
     box-shadow: 0 4px 16px rgba(0,0,0,0.4);
   }
 
-  /* Authentic Ludo Board Look */
   .board-frame {
     background: #1c283b;
     padding: 8px;
@@ -329,7 +315,7 @@
     font-size: 11px;
   }
   .p-card.activeTurn { border-color: var(--gold); background: #142033; }
-  .p-id-mini { font-family: monospace; font-size: 10px; color: #7dd3fc; display: block; margin-top: 2px; }
+  .p-id-mini { font-family: monospace; font-size: 9.5px; color: #7dd3fc; display: block; margin-top: 2px; word-break: break-all; }
 
   .page { display: none; }
   .page.active { display: block; }
@@ -348,28 +334,25 @@
 <header>
   <div class="brand-wrap">
     <div class="brand">🎲 LUDO ARENA</div>
-    <div class="pid-sub" id="hdrPid">Player ID: LUDO-101</div>
+    <div class="pid-sub" id="hdrPid">Player ID: ----------</div>
   </div>
   <div class="hdr-right">
     <button class="snd-btn" id="sndBtn" onclick="toggleSound()">🔊 Sound ON</button>
-    <div class="coin-pill" id="balance">0 Coins</div>
+    <div class="bal-pill" id="balance">₹0</div>
   </div>
 </header>
 
 <div class="wrap">
-  <!-- Player ID Bar -->
+  <!-- Fixed 10-Digit Player ID Bar -->
   <div class="id-bar">
-    <div class="id-tag">आपकी Player ID: <b id="myPidText">LUDO-101</b></div>
-    <div style="display:flex;gap:6px;">
-      <button class="mini-btn" onclick="customPlayerId()">ID बदलें</button>
-      <button class="mini-btn" onclick="newRandomPlayerId()">नई ID</button>
-    </div>
+    <div class="id-tag">आपकी Player ID: <b id="myPidText">----------</b></div>
+    <span class="lock-tag">🔒 Fixed 10-Digit ID</span>
   </div>
 
   <!-- Tabs -->
   <div class="tabs">
     <button id="tab-game" class="activeTab" onclick="showPage('game')">LUDO GAME</button>
-    <button id="tab-walletPage" onclick="showPage('walletPage')">COIN SHOP</button>
+    <button id="tab-walletPage" onclick="showPage('walletPage')">ADD ₹ & PAYOUT</button>
     <button id="tab-admin" onclick="showPage('admin')">ADMIN</button>
   </div>
 
@@ -377,13 +360,13 @@
   <section id="game" class="page active">
     <div class="panel" id="lobbyPanel">
       <h2>MATCH ENTRY</h2>
-      <p class="muted">एंट्री चुनें और 3 खिलाड़ियों (अलग-अलग Player ID) के साथ लूडो खेलें</p>
+      <p class="muted">एंट्री चुनें और 3 खिलाड़ियों के साथ Ludo खेलें</p>
       <div class="grid-2" id="modes"></div>
       <div class="info-box" style="margin-top:10px;">
-        • 10 Coins Entry → जीत पर <b>20 Coins</b><br>
-        • 20 Coins Entry → जीत पर <b>40 Coins</b><br>
-        • 40 Coins Entry → जीत पर <b>80 Coins</b><br>
-        • 50 Coins Entry → जीत पर <b>100 Coins</b>
+        • ₹10 Entry → जीत पर <b>₹20</b><br>
+        • ₹20 Entry → जीत पर <b>₹40</b><br>
+        • ₹40 Entry → जीत पर <b>₹80</b><br>
+        • ₹50 Entry → जीत पर <b>₹100</b>
       </div>
     </div>
 
@@ -407,24 +390,24 @@
     </div>
   </section>
 
-  <!-- TAB 2: COIN SHOP & WITHDRAWAL -->
+  <!-- TAB 2: ADD ₹ & 4-OPTION WITHDRAWAL -->
   <section id="walletPage" class="page">
     <div class="panel">
-      <h2>COIN SHOP</h2>
-      <p class="muted">कॉइन पैक चुनें, QR पर पेमेंट करें और UTR नंबर डालें</p>
-      <div class="grid-2" id="shopPacks">
-        <button class="opt-btn selected" onclick="selectPack(20, 10, this)">20 Coins - ₹10</button>
-        <button class="opt-btn" onclick="selectPack(50, 25, this)">50 Coins - ₹25</button>
-        <button class="opt-btn" onclick="selectPack(100, 50, this)">100 Coins - ₹50</button>
-        <button class="opt-btn" onclick="selectPack(210, 100, this)">210 Coins - ₹100</button>
+      <h2>ADD MONEY (₹20 / ₹40 / ₹50 / ₹100)</h2>
+      <p class="muted">जितने ₹ ऐड करने हैं उस पर टैप करें, उसी राशि का QR आ जाएगा</p>
+      <div class="grid-2" id="addOptions">
+        <button class="opt-btn selected" onclick="selectAddRupees(20, this)">₹20 Add</button>
+        <button class="opt-btn" onclick="selectAddRupees(40, this)">₹40 Add</button>
+        <button class="opt-btn" onclick="selectAddRupees(50, this)">₹50 Add</button>
+        <button class="opt-btn" onclick="selectAddRupees(100, this)">₹100 Add</button>
       </div>
 
       <div class="qr-panel" id="qrPanel">
-        <div style="font-weight:800;font-size:15px;" id="qrTitle">Pay ₹10 to Ludo Arena (20 Coins)</div>
+        <div style="font-weight:800;font-size:15px;" id="qrTitle">Pay ₹20 to Ludo Arena</div>
         <div class="qr-box">
           <img id="qrImg" src="" alt="QR Code" style="width:165px;height:165px;display:block;">
         </div>
-        <div class="muted" style="margin-bottom:6px;">UPI: 9250052535@fam | Amount: <span id="qrAmt">₹10</span></div>
+        <div class="muted" style="margin-bottom:6px;">UPI: 9250052535@fam | Amount: <b style="color:#4ade80;" id="qrAmt">₹20</b></div>
         <input id="utrInput" type="text" placeholder="12-digit UPI UTR / Transaction ID डालें">
         <button class="green-cta" onclick="submitPayment()">Payment Bhej Di - Request Karein</button>
         <p id="payMsg" class="muted" style="color:#4ade80;margin-top:8px;"></p>
@@ -432,19 +415,21 @@
     </div>
 
     <div class="panel">
-      <h2>WITHDRAWAL</h2>
-      <p class="muted">निकासी विकल्प चुनें (10,000 Coins = ₹200 या 20,000 Coins = ₹450)</p>
-      <div class="grid-2">
-        <button id="wBtn1" class="opt-btn selected" onclick="selectWithdraw(10000, 200, this)">10,000 Coins → ₹200</button>
-        <button id="wBtn2" class="opt-btn" onclick="selectWithdraw(20000, 450, this)">20,000 Coins → ₹450</button>
+      <h2>WITHDRAWAL (Minimum ₹250)</h2>
+      <p class="muted">इन 4 विकल्पों में से एक चुनें: ₹250, ₹400, ₹500 या ₹1000</p>
+      <div class="grid-2" id="withdrawOptions">
+        <button class="opt-btn selected" onclick="selectWithdraw(250, this)">₹250 Withdraw</button>
+        <button class="opt-btn" onclick="selectWithdraw(400, this)">₹400 Withdraw</button>
+        <button class="opt-btn" onclick="selectWithdraw(500, this)">₹500 Withdraw</button>
+        <button class="opt-btn" onclick="selectWithdraw(1000, this)">₹1000 Withdraw</button>
       </div>
       <input id="withdrawUpi" type="text" placeholder="अपनी UPI ID डालें (jaise name@upi)">
-      <div class="info-box" id="selectedWithdrawText">Selected Option: 10,000 Coins → ₹200</div>
+      <div class="info-box" id="selectedWithdrawText">Selected Option: ₹250 Withdraw</div>
       <button class="green-cta" onclick="submitWithdraw()">WITHDRAW REQUEST BHEJEIN</button>
       <div id="withdrawHistory">
         <div class="status-row">
           <div>
-            <b>20,000 Coins → ₹200 (UPI)</b><br>
+            <b>₹250 Withdrawal (UPI)</b><br>
             <span class="muted" style="margin:0;">UPI ID: 9250052535@fam</span>
           </div>
           <span class="badge-rej">REJECTED</span>
@@ -464,26 +449,21 @@
 
       <div id="adminBody" style="display:none">
         <div class="info-box">
-          आपकी वर्तमान Player ID: <b id="adminMyPid" style="color:#38bdf8;font-family:monospace;">LUDO-101</b><br>
-          वॉलेट बैलेंस: <b id="adminCoins" style="color:var(--gold);">0 Coins</b>
+          आपकी 10-Digit Player ID: <b id="adminMyPid" style="color:#38bdf8;font-family:monospace;">----------</b><br>
+          वॉलेट बैलेंस: <b id="adminBal" style="color:#4ade80;">₹0</b>
         </div>
 
-        <label class="muted" style="display:block;margin-top:10px;">Player ID चुनें या लिखें (हर प्लेयर की अलग ID):</label>
-        <select id="adminPidSelect" onchange="syncAdminPidInput()">
-          <option value="LUDO-101">LUDO-101 (आप / Player 1)</option>
-          <option value="BOT-202">BOT-202 (Player 2)</option>
-          <option value="BOT-303">BOT-303 (Player 3)</option>
-          <option value="BOT-404">BOT-404 (Player 4)</option>
-        </select>
-        <input id="adminTargetPid" type="text" value="LUDO-101" placeholder="Player ID डालें (उदा. LUDO-101)">
+        <label class="muted" style="display:block;margin-top:10px;">10-Digit Player ID चुनें या डालें:</label>
+        <select id="adminPidSelect" onchange="syncAdminPidInput()"></select>
+        <input id="adminTargetPid" type="text" maxlength="10" placeholder="10-Digit Player ID डालें">
 
-        <input id="addCoinInput" type="number" min="1" placeholder="Free Coins की संख्या डालें">
-        <button class="green-cta" onclick="adminAddFreeCoins()">ADD FREE COINS</button>
+        <input id="addAmtInput" type="number" min="1" placeholder="Free ₹ राशि डालें">
+        <button class="green-cta" onclick="adminAddFreeRupees()">ADD FREE ₹</button>
         <p id="adminMsg" class="muted" style="color:#4ade80;margin-top:8px;"></p>
 
         <div class="info-box" style="margin-top:10px;">
-          <b>Player ID Coin Records:</b>
-          <div id="playerCoinsLog" style="margin-top:6px;font-family:monospace;">LUDO-101: 0 Coins</div>
+          <b>10-Digit Player ID Balance Records:</b>
+          <div id="playerBalLog" style="margin-top:6px;font-family:monospace;line-height:1.5;"></div>
         </div>
 
         <div id="reqList" style="margin-top:12px;"></div>
@@ -492,12 +472,12 @@
   </section>
 
   <div class="footer-note">
-    नोट: यह ब्राउज़र ऐप कॉइन, QR और निकासी के लिए क्लाइंट-साइड सिमुलेशन का उपयोग करता है; बिना सर्वर बैकएंड के अलग डिवाइस का डेटा अपने-आप सिंक नहीं होता और कॉइन का कोई वास्तविक आर्थिक मूल्य नहीं है।
+    नोट: यह ब्राउज़र ऐप UI/सिमुलेशन है; बिना सर्वर बैकएंड के अलग डिवाइस का डेटा अपने-आप सिंक नहीं होता और इसमें दिखने वाले QR/राशि का कोई वास्तविक मौद्रिक या बैंकिंग लेनदेन नहीं है।
   </div>
 </div>
 
 <script>
-// --- KHAT-KHAT / TICK SOUND ENGINE (Web Audio API) ---
+// --- KHAT-KHAT / TICK SOUND ENGINE ---
 let soundEnabled = true;
 let audioCtx = null;
 
@@ -553,72 +533,68 @@ function toggleSound() {
   if (soundEnabled) playKhatSound(420, 0.06, 'triangle', 0.15);
 }
 
-// --- PLAYER IDS, WALLET & ADMIN ---
-let myPlayerId = 'LUDO-101';
-let playerIds = ['LUDO-101', 'BOT-202', 'BOT-303', 'BOT-404'];
-let coins = 0;
-let playerCoinMap = { 'LUDO-101': 0, 'BOT-202': 0, 'BOT-303': 0, 'BOT-404': 0 };
-let wCoins = 10000, wRupees = 200;
-let pCoins = 20, pRupees = 10;
+// --- UNIQUE 10-DIGIT PLAYER IDS (LOCKED FOR USER) ---
+function gen10DigitId() {
+  let s = '';
+  for (let i = 0; i < 10; i++) {
+    s += Math.floor(Math.random() * 10);
+  }
+  // Ensure first digit is not 0
+  if (s[0] === '0') s = String(1 + Math.floor(Math.random() * 9)) + s.slice(1);
+  return s;
+}
+
+const myPlayerId = gen10DigitId();
+const botIds = [gen10DigitId(), gen10DigitId(), gen10DigitId()];
+let playerIds = [myPlayerId, ...botIds];
+let balance = 0;
+let playerBalMap = {
+  [playerIds[0]]: 0,
+  [playerIds[1]]: 0,
+  [playerIds[2]]: 0,
+  [playerIds[3]]: 0
+};
+
+let wAmount = 250;
+let addRupees = 20;
 let requests = [];
 const UPI_ID = "9250052535@fam";
 const PAYEE_NAME = "Hasnain Raza";
 const entries = [10, 20, 40, 50];
 const $ = id => document.getElementById(id);
 
-function syncPlayerIdsUI() {
-  playerIds[0] = myPlayerId;
+function initFixedIdsUI() {
   $('hdrPid').textContent = `Player ID: ${myPlayerId}`;
   $('myPidText').textContent = myPlayerId;
   $('adminMyPid').textContent = myPlayerId;
 
   const sel = $('adminPidSelect');
-  if (sel && sel.options.length > 0) {
-    sel.options[0].value = myPlayerId;
-    sel.options[0].text = `${myPlayerId} (आप / Player 1)`;
-    if (!$('adminTargetPid').value) $('adminTargetPid').value = myPlayerId;
-  }
-  renderPlayerCoinLog();
-  if (playing) drawPlayers();
-}
-
-function customPlayerId() {
-  const val = prompt('अपनी नई Player ID लिखें (उदा. PLAYER-777):', myPlayerId);
-  if (val && val.trim().length >= 3) {
-    const clean = val.trim().toUpperCase();
-    const oldCoins = playerCoinMap[myPlayerId] || coins;
-    myPlayerId = clean;
-    playerCoinMap[myPlayerId] = oldCoins;
-    syncPlayerIdsUI();
-    playKhatSound(380, 0.06, 'triangle', 0.14);
-  }
-}
-
-function newRandomPlayerId() {
-  const randNum = Math.floor(100 + Math.random() * 900);
-  const oldCoins = playerCoinMap[myPlayerId] || coins;
-  myPlayerId = `LUDO-${randNum}`;
-  playerCoinMap[myPlayerId] = oldCoins;
-  syncPlayerIdsUI();
-  playKhatSound(380, 0.06, 'triangle', 0.14);
+  sel.innerHTML = [
+    `<option value="${playerIds[0]}">${playerIds[0]} (आप / Player 1)</option>`,
+    `<option value="${playerIds[1]}">${playerIds[1]} (Player 2)</option>`,
+    `<option value="${playerIds[2]}">${playerIds[2]} (Player 3)</option>`,
+    `<option value="${playerIds[3]}">${playerIds[3]} (Player 4)</option>`
+  ].join('');
+  $('adminTargetPid').value = myPlayerId;
+  renderPlayerBalLog();
 }
 
 function syncAdminPidInput() {
   $('adminTargetPid').value = $('adminPidSelect').value;
 }
 
-function renderPlayerCoinLog() {
-  const entriesList = Object.entries(playerCoinMap)
-    .map(([pid, c]) => `${pid}: ${c.toLocaleString()} Coins`)
-    .join(' | ');
-  if ($('playerCoinsLog')) $('playerCoinsLog').textContent = entriesList;
+function renderPlayerBalLog() {
+  const lines = Object.entries(playerBalMap)
+    .map(([pid, amt]) => `${pid}: ₹${amt}`)
+    .join('<br>');
+  if ($('playerBalLog')) $('playerBalLog').innerHTML = lines;
 }
 
 function refreshWallet() {
-  playerCoinMap[myPlayerId] = coins;
-  $('balance').textContent = coins.toLocaleString() + ' Coins';
-  $('adminCoins').textContent = coins.toLocaleString() + ' Coins';
-  renderPlayerCoinLog();
+  playerBalMap[myPlayerId] = balance;
+  $('balance').textContent = '₹' + balance;
+  $('adminBal').textContent = '₹' + balance;
+  renderPlayerBalLog();
 }
 
 function showPage(id) {
@@ -629,56 +605,39 @@ function showPage(id) {
   $('tab-' + id).classList.add('activeTab');
 }
 
-function selectWithdraw(c, r, btn) {
-  playKhatSound(320, 0.05, 'triangle', 0.14);
-  wCoins = c; wRupees = r;
-  $('wBtn1').classList.remove('selected');
-  $('wBtn2').classList.remove('selected');
-  btn.classList.add('selected');
-  $('selectedWithdrawText').textContent = `Selected Option: ${c.toLocaleString()} Coins → ₹${r}`;
-}
-
-function submitWithdraw() {
-  const upi = $('withdrawUpi').value.trim();
-  if (!upi.includes('@')) { alert('कृपया सही UPI ID डालें।'); return; }
-  if (coins < wCoins) { alert('पर्याप्त Coins नहीं हैं।'); return; }
-  playKhatSound(260, 0.07, 'triangle', 0.16);
-  coins -= wCoins;
-  refreshWallet();
-  const row = document.createElement('div');
-  row.className = 'status-row';
-  row.innerHTML = `<div><b>${wCoins.toLocaleString()} Coins → ₹${wRupees} (UPI)</b><br><span class="muted" style="margin:0;">ID: ${myPlayerId} • UPI: ${upi}</span></div><span class="badge-ok">SUBMITTED</span>`;
-  $('withdrawHistory').prepend(row);
-  $('withdrawUpi').value = '';
-}
-
-function selectPack(c, r, btn) {
+function selectAddRupees(amt, btn) {
   playKhatSound(340, 0.05, 'triangle', 0.14);
-  pCoins = c; pRupees = r;
-  document.querySelectorAll('#shopPacks .opt-btn').forEach(b => b.classList.remove('selected'));
+  addRupees = amt;
+  document.querySelectorAll('#addOptions .opt-btn').forEach(b => b.classList.remove('selected'));
   btn.classList.add('selected');
-  $('qrTitle').textContent = `Pay ₹${r} to Ludo Arena (${c} Coins)`;
-  $('qrAmt').textContent = `₹${r}`;
+  $('qrTitle').textContent = `Pay ₹${amt} to Ludo Arena`;
+  $('qrAmt').textContent = `₹${amt}`;
   $('payMsg').textContent = '';
-  const upiUrl = `upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent(PAYEE_NAME)}&am=${r}&cu=INR`;
+  const upiUrl = `upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent(PAYEE_NAME)}&am=${amt}&cu=INR`;
   $('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=165x165&data=${encodeURIComponent(upiUrl)}`;
 }
 
 function submitPayment() {
   const utr = $('utrInput').value.trim();
-  if (utr.length < 6) { alert('कृपया कम से कम 6 अंकों का UTR / Transaction ID डालें।'); return; }
+  if (utr.length < 6) {
+    alert('कृपया कम से कम 6 अंकों का UTR / Transaction ID डालें।');
+    return;
+  }
   playKhatSound(420, 0.07, 'triangle', 0.16);
-  requests.push({ id: Date.now(), pid: myPlayerId, coins: pCoins, amount: pRupees, utr });
+  requests.push({ id: Date.now(), pid: myPlayerId, amount: addRupees, utr });
   $('utrInput').value = '';
-  $('payMsg').textContent = `Request भेज दी गई (${myPlayerId} • ₹${pRupees} / ${pCoins} Coins, UTR: ${utr}).`;
+  $('payMsg').textContent = `Request भेज दी गई (ID: ${myPlayerId} • ₹${addRupees}, UTR: ${utr}).`;
   renderRequests();
 }
 
 function renderRequests() {
-  if (!requests.length) { $('reqList').innerHTML = '<div class="muted">कोई pending request नहीं है।</div>'; return; }
+  if (!requests.length) {
+    $('reqList').innerHTML = '<div class="muted">कोई pending request नहीं है।</div>';
+    return;
+  }
   $('reqList').innerHTML = requests.map(x => `
     <div class="status-row">
-      <div><b>${x.coins} Coins (₹${x.amount})</b><br><span class="muted" style="margin:0;">ID: ${x.pid} • UTR: ${x.utr}</span></div>
+      <div><b>₹${x.amount} Add Request</b><br><span class="muted" style="margin:0;">ID: ${x.pid} • UTR: ${x.utr}</span></div>
       <button class="opt-btn selected" style="padding:6px 10px;" onclick="approveReq(${x.id})">Approve</button>
     </div>
   `).join('');
@@ -689,13 +648,41 @@ function approveReq(id) {
   if (idx > -1) {
     playKhatSound(480, 0.08, 'triangle', 0.18);
     const req = requests[idx];
-    playerCoinMap[req.pid] = (playerCoinMap[req.pid] || 0) + req.coins;
-    if (req.pid === myPlayerId) coins = playerCoinMap[myPlayerId];
+    playerBalMap[req.pid] = (playerBalMap[req.pid] || 0) + req.amount;
+    if (req.pid === myPlayerId) balance = playerBalMap[myPlayerId];
     requests.splice(idx, 1);
     refreshWallet();
     renderRequests();
-    $('adminMsg').textContent = `${req.pid} के खाते में ${req.coins} Coins जोड़ दिए गए।`;
+    $('adminMsg').textContent = `ID ${req.pid} में ₹${req.amount} जोड़ दिए गए।`;
   }
+}
+
+function selectWithdraw(amt, btn) {
+  playKhatSound(320, 0.05, 'triangle', 0.14);
+  wAmount = amt;
+  document.querySelectorAll('#withdrawOptions .opt-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  $('selectedWithdrawText').textContent = `Selected Option: ₹${amt} Withdraw`;
+}
+
+function submitWithdraw() {
+  const upi = $('withdrawUpi').value.trim();
+  if (!upi.includes('@')) {
+    alert('कृपया सही UPI ID डालें।');
+    return;
+  }
+  if (wAmount < 250 || balance < wAmount) {
+    alert(`न्यूनतम ₹250 निकासी के लिए पर्याप्त बैलेंस होना चाहिए (Selected: ₹${wAmount})।`);
+    return;
+  }
+  playKhatSound(260, 0.07, 'triangle', 0.16);
+  balance -= wAmount;
+  refreshWallet();
+  const row = document.createElement('div');
+  row.className = 'status-row';
+  row.innerHTML = `<div><b>₹${wAmount} Withdrawal (UPI)</b><br><span class="muted" style="margin:0;">ID: ${myPlayerId} • UPI: ${upi}</span></div><span class="badge-ok">SUBMITTED</span>`;
+  $('withdrawHistory').prepend(row);
+  $('withdrawUpi').value = '';
 }
 
 function loginAdmin() {
@@ -711,22 +698,25 @@ function loginAdmin() {
   }
 }
 
-function adminAddFreeCoins() {
-  const targetPid = ($('adminTargetPid').value || myPlayerId).trim().toUpperCase();
-  const n = Number($('addCoinInput').value);
-  if (!targetPid) { alert('Player ID डालें।'); return; }
+function adminAddFreeRupees() {
+  const targetPid = ($('adminTargetPid').value || myPlayerId).trim();
+  const n = Number($('addAmtInput').value);
+  if (!/^\d{10}$/.test(targetPid)) {
+    alert('कृपया 10-digit Player ID डालें।');
+    return;
+  }
   if (n > 0 && Number.isFinite(n)) {
     playKhatSound(460, 0.08, 'triangle', 0.18);
     const addVal = Math.floor(n);
-    playerCoinMap[targetPid] = (playerCoinMap[targetPid] || 0) + addVal;
+    playerBalMap[targetPid] = (playerBalMap[targetPid] || 0) + addVal;
     if (targetPid === myPlayerId) {
-      coins = playerCoinMap[myPlayerId];
+      balance = playerBalMap[myPlayerId];
     }
     refreshWallet();
-    $('addCoinInput').value = '';
-    $('adminMsg').textContent = `✅ Player ID [${targetPid}] में ${addVal} Free Coins जोड़ दिए गए!`;
+    $('addAmtInput').value = '';
+    $('adminMsg').textContent = `✅ Player ID [${targetPid}] में ₹${addVal} जोड़ दिए गए!`;
   } else {
-    alert('सही संख्या डालें।');
+    alert('सही राशि डालें।');
   }
 }
 
@@ -757,26 +747,25 @@ let entryCost = 0, turn = 0, diceVal = 0, canPick = false, playing = false;
 
 function buildEntries() {
   $('modes').innerHTML = entries.map(e => `
-    <button class="opt-btn" onclick="startMatch(${e})">${e} Coins Entry<br><span style="font-size:11px;color:#4ade80;">जीत पर ${e * 2} Coins</span></button>
+    <button class="opt-btn" onclick="startMatch(${e})">₹${e} Entry<br><span style="font-size:11px;color:#4ade80;">जीत पर ₹${e * 2}</span></button>
   `).join('');
 }
 
 function startMatch(cost) {
-  if (coins < cost) {
-    alert('वॉलेट में पर्याप्त Coins नहीं हैं। पहले COIN SHOP या ADMIN से Coins जोड़ें।');
+  if (balance < cost) {
+    alert('वॉलेट में पर्याप्त बैलेंस नहीं है। पहले ADD ₹ & PAYOUT या ADMIN से राशि जोड़ें।');
     showPage('walletPage');
     return;
   }
   playKhatSound(360, 0.07, 'triangle', 0.16);
-  coins -= cost;
+  balance -= cost;
   refreshWallet();
   entryCost = cost;
-  playerIds = [myPlayerId, 'BOT-202', 'BOT-303', 'BOT-404'];
   tokens = [[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]];
   turn = 0; diceVal = 0; canPick = false; playing = true;
   $('lobbyPanel').style.display = 'none';
   $('match').style.display = 'block';
-  $('matchTitle').textContent = `${cost} Coins Match (Win ${cost * 2})`;
+  $('matchTitle').textContent = `₹${cost} Match (Win ₹${cost * 2})`;
   $('feed').textContent = `आपकी बारी (${myPlayerId})! ROLL दबाएं।`;
   $('roll').disabled = false;
   drawBoard();
@@ -898,9 +887,9 @@ function moveToken(p, t) {
     playing = false;
     if (p === 0) {
       playKhatSound(560, 0.14, 'triangle', 0.2);
-      coins += entryCost * 2;
+      balance += entryCost * 2;
       refreshWallet();
-      alert(`बधाई हो! ${myPlayerId} जीत गया (+${entryCost * 2} Coins)`);
+      alert(`बधाई हो! ${myPlayerId} जीत गया (+₹${entryCost * 2})`);
     } else {
       playKhatSound(210, 0.12, 'triangle', 0.15);
       alert(`${playerIds[p]} मैच जीत गया।`);
@@ -940,8 +929,8 @@ function botStep() {
 }
 
 buildEntries();
-selectPack(20, 10, document.querySelector('#shopPacks .opt-btn'));
-syncPlayerIdsUI();
+initFixedIdsUI();
+selectAddRupees(20, document.querySelector('#addOptions .opt-btn'));
 refreshWallet();
 </script>
 </body>
