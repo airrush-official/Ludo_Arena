@@ -533,22 +533,82 @@ function toggleSound() {
   if (soundEnabled) playKhatSound(420, 0.06, 'triangle', 0.15);
 }
 
-// --- UNIQUE 10-DIGIT PLAYER IDS (LOCKED FOR USER) ---
-function gen10DigitId() {
-  let s = '';
-  for (let i = 0; i < 10; i++) {
-    s += Math.floor(Math.random() * 10);
+// --- UNIQUE 10-DIGIT PLAYER IDS (PERSISTED PER USER, LOCKED) ---
+const STORAGE_PID_KEY = 'ludo_arena_fixed_10digit_pid_v1';
+const STORAGE_BAL_KEY = 'ludo_arena_wallet_bal_v1';
+
+function secureRandomDigit(min, max) {
+  const range = max - min + 1;
+  if (window.crypto && window.crypto.getRandomValues) {
+    const arr = new Uint32Array(1);
+    const maxUnbiased = Math.floor(0x100000000 / range) * range;
+    let val = 0;
+    do {
+      window.crypto.getRandomValues(arr);
+      val = arr[0];
+    } while (val >= maxUnbiased);
+    return min + (val % range);
   }
-  if (s[0] === '0') s = String(1 + Math.floor(Math.random() * 9)) + s.slice(1);
-  return s;
+  return min + Math.floor(Math.random() * range);
 }
 
-const myPlayerId = gen10DigitId();
-const botIds = [gen10DigitId(), gen10DigitId(), gen10DigitId()];
-let playerIds = [myPlayerId, ...botIds];
-let balance = 0;
+function gen10DigitId(excludeSet = new Set()) {
+  let candidate = '';
+  let guard = 0;
+  do {
+    let s = String(secureRandomDigit(1, 9));
+    for (let i = 1; i < 10; i++) {
+      s += String(secureRandomDigit(0, 9));
+    }
+    candidate = s;
+    guard++;
+  } while (excludeSet.has(candidate) && guard < 50);
+  excludeSet.add(candidate);
+  return candidate;
+}
+
+function loadOrCreateMy10DigitId() {
+  try {
+    const existing = localStorage.getItem(STORAGE_PID_KEY);
+    if (existing && /^\d{10}$/.test(existing) && existing[0] !== '0') {
+      return existing;
+    }
+  } catch (e) {}
+  const fresh = gen10DigitId();
+  try {
+    localStorage.setItem(STORAGE_PID_KEY, fresh);
+  } catch (e) {}
+  return fresh;
+}
+
+function loadSavedBalance() {
+  try {
+    const raw = localStorage.getItem(STORAGE_BAL_KEY);
+    const num = Number(raw);
+    if (Number.isFinite(num) && num >= 0) return Math.floor(num);
+  } catch (e) {}
+  return 0;
+}
+
+function saveBalance(val) {
+  try {
+    localStorage.setItem(STORAGE_BAL_KEY, String(Math.floor(val)));
+  } catch (e) {}
+}
+
+const usedIds = new Set();
+const myPlayerId = loadOrCreateMy10DigitId();
+usedIds.add(myPlayerId);
+
+function createMatchPlayers() {
+  const matchUsed = new Set([myPlayerId]);
+  return [myPlayerId, gen10DigitId(matchUsed), gen10DigitId(matchUsed), gen10DigitId(matchUsed)];
+}
+
+let playerIds = createMatchPlayers();
+let balance = loadSavedBalance();
 let playerBalMap = {
-  [playerIds[0]]: 0,
+  [playerIds[0]]: balance,
   [playerIds[1]]: 0,
   [playerIds[2]]: 0,
   [playerIds[3]]: 0
@@ -562,11 +622,7 @@ const PAYEE_NAME = "Hasnain Raza";
 const entries = [20, 40, 50, 100];
 const $ = id => document.getElementById(id);
 
-function initFixedIdsUI() {
-  $('hdrPid').textContent = `Player ID: ${myPlayerId}`;
-  $('myPidText').textContent = myPlayerId;
-  $('adminMyPid').textContent = myPlayerId;
-
+function refreshAdminPlayerDropdown() {
   const sel = $('adminPidSelect');
   sel.innerHTML = [
     `<option value="${playerIds[0]}">${playerIds[0]} (आप / Player 1)</option>`,
@@ -574,23 +630,32 @@ function initFixedIdsUI() {
     `<option value="${playerIds[2]}">${playerIds[2]} (Player 3)</option>`,
     `<option value="${playerIds[3]}">${playerIds[3]} (Player 4)</option>`
   ].join('');
-  $('adminTargetPid').value = myPlayerId;
+  if (!/^\d{10}$/.test($('adminTargetPid').value)) {$('adminTargetPid').value = myPlayerId;
+  }
+}
+
+function initFixedIdsUI() {
+  $('hdrPid').textContent = `Player ID: ${myPlayerId}`;
+  $('myPidText').textContent = myPlayerId;
+  $('adminMyPid').textContent = myPlayerId;
+  refreshAdminPlayerDropdown();
   renderPlayerBalLog();
 }
 
 function syncAdminPidInput() {
-  $('adminTargetPid').value = $('adminPidSelect').value;
+  $('adminTargetPid').value =$('adminPidSelect').value;
 }
 
 function renderPlayerBalLog() {
   const lines = Object.entries(playerBalMap)
     .map(([pid, amt]) => `${pid}: ₹${amt}`)
     .join('<br>');
-  if ($('playerBalLog')) $('playerBalLog').innerHTML = lines;
+  if ($('playerBalLog'))$('playerBalLog').innerHTML = lines;
 }
 
 function refreshWallet() {
   playerBalMap[myPlayerId] = balance;
+  saveBalance(balance);
   $('balance').textContent = '₹' + balance;
   $('adminBal').textContent = '₹' + balance;
   renderPlayerBalLog();
@@ -600,8 +665,7 @@ function showPage(id) {
   playKhatSound(300, 0.045, 'triangle', 0.12);
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('activeTab'));
-  $(id).classList.add('active');
-  $('tab-' + id).classList.add('activeTab');
+  $(id).classList.add('active');$('tab-' + id).classList.add('activeTab');
 }
 
 function selectAddRupees(amt, btn) {
@@ -624,8 +688,7 @@ function submitPayment() {
   }
   playKhatSound(420, 0.07, 'triangle', 0.16);
   requests.push({ id: Date.now(), pid: myPlayerId, amount: addRupees, utr });
-  $('utrInput').value = '';
-  $('payMsg').textContent = `Request भेज दी गई (ID: ${myPlayerId} • ₹${addRupees}, UTR: ${utr}).`;
+  $('utrInput').value = '';$('payMsg').textContent = `Request भेज दी गई (ID: ${myPlayerId} • ₹${addRupees}, UTR: ${utr}).`;
   renderRequests();
 }
 
@@ -680,16 +743,14 @@ function submitWithdraw() {
   const row = document.createElement('div');
   row.className = 'status-row';
   row.innerHTML = `<div><b>₹${wAmount} Withdrawal (UPI)</b><br><span class="muted" style="margin:0;">ID: ${myPlayerId} • UPI: ${upi}</span></div><span class="badge-ok">SUBMITTED</span>`;
-  $('withdrawHistory').prepend(row);
-  $('withdrawUpi').value = '';
+  $('withdrawHistory').prepend(row);$('withdrawUpi').value = '';
 }
 
 function loginAdmin() {
   if ($('passInput').value === '@hasnain0.1') {
     playKhatSound(440, 0.07, 'triangle', 0.16);
     $('loginBox').style.display = 'none';
-    $('adminBody').style.display = 'block';
-    $('adminTargetPid').value = myPlayerId;
+    $('adminBody').style.display = 'block';$('adminTargetPid').value = myPlayerId;
     renderRequests();
   } else {
     playKhatSound(170, 0.12, 'sawtooth', 0.15);
@@ -712,14 +773,13 @@ function adminAddFreeRupees() {
       balance = playerBalMap[myPlayerId];
     }
     refreshWallet();
-    $('addAmtInput').value = '';
-    $('adminMsg').textContent = `✅ Player ID [${targetPid}] में ₹${addVal} जोड़ दिए गए!`;
+    $('addAmtInput').value = '';$('adminMsg').textContent = `✅ Player ID [${targetPid}] में ₹${addVal} जोड़ दिए गए!`;
   } else {
     alert('सही राशि डालें।');
   }
 }
 
-// --- LUDO ENGINE ---
+// --- LUDO ENGINE (FREE TOKEN CHOICE + CAPTURE) ---
 const MAIN_PATH = [
   [6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],
   [1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],
@@ -758,13 +818,20 @@ function startMatch(cost) {
   }
   playKhatSound(360, 0.07, 'triangle', 0.16);
   balance -= cost;
+  playerIds = createMatchPlayers();
+  playerBalMap = {
+    [playerIds[0]]: balance,
+    [playerIds[1]]: 0,
+    [playerIds[2]]: 0,
+    [playerIds[3]]: 0
+  };
+  refreshAdminPlayerDropdown();
   refreshWallet();
   entryCost = cost;
   tokens = [[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]];
   turn = 0; diceVal = 0; canPick = false; playing = true;
   $('lobbyPanel').style.display = 'none';
-  $('match').style.display = 'block';
-  $('matchTitle').textContent = `₹${cost} Match (Win ₹${cost * 2})`;
+  $('match').style.display = 'block';$('matchTitle').textContent = `₹${cost} Match (Win ₹${cost * 2})`;
   $('feed').textContent = `आपकी बारी (${myPlayerId})! ROLL दबाएं।`;
   $('roll').disabled = false;
   drawBoard();
@@ -772,165 +839,4 @@ function startMatch(cost) {
 }
 
 function coords(p, step) {
-  if (step < 0 || step >= 56) return null;
-  return step <= 50 ? MAIN_PATH[(START_OFFSETS[p] + step) % 52] : HOME_PATHS[p][step - 51];
-}
-
-function drawBoard(movable = []) {
-  const b = $('board'); b.innerHTML = '';
-  const map = Array.from({ length: 15 }, () => Array(15).fill(null));
-  for (let r = 0; r < 15; r++) for (let c = 0; c < 15; c++) {
-    if ((r < 6 && c < 6) || (r < 6 && c > 8) || (r > 8 && c < 6) || (r > 8 && c > 8)) continue;
-    if (r >= 6 && r <= 8 && c >= 6 && c <= 8) continue;
-    const d = document.createElement('div'); d.className = 'cell';
-    d.style.gridRow = r + 1; d.style.gridColumn = c + 1;
-    if ((r === 7 && c >= 1 && c <= 5) || (r === 6 && c === 1)) d.classList.add('bg-red');
-    if ((c === 7 && r >= 1 && r <= 5) || (r === 1 && c === 8)) d.classList.add('bg-green');
-    if ((r === 7 && c >= 9 && c <= 13) || (r === 8 && c === 13)) d.classList.add('bg-yellow');
-    if ((c === 7 && r >= 9 && r <= 13) || (r === 13 && c === 6)) d.classList.add('bg-blue');
-    SAFE_INDICES.forEach(i => { const [sr, sc] = MAIN_PATH[i]; if (sr === r && sc === c) d.classList.add('safe-star'); });
-    b.appendChild(d); map[r][c] = d;
-  }
-  const yards = [
-    { r: '1/7', c: '1/7', bg: 'bg-red', p: 0 },
-    { r: '1/7', c: '10/16', bg: 'bg-green', p: 1 },
-    { r: '10/16', c: '10/16', bg: 'bg-yellow', p: 2 },
-    { r: '10/16', c: '1/7', bg: 'bg-blue', p: 3 }
-  ];
-  yards.forEach(y => {
-    const yd = document.createElement('div'); yd.className = `yard ${y.bg}`;
-    yd.style.gridRow = y.r; yd.style.gridColumn = y.c;
-    for (let t = 0; t < 4; t++) {
-      const s = document.createElement('div'); s.className = 'yard-slot';
-      if (tokens[y.p][t] === -1) s.appendChild(makeToken(y.p, t, y.p === 0 && movable.includes(t)));
-      yd.appendChild(s);
-    }
-    b.appendChild(yd);
-  });
-  const home = document.createElement('div'); home.className = 'home-center'; home.textContent = 'HOME'; b.appendChild(home);
-  for (let p = 0; p < 4; p++) for (let t = 0; t < 4; t++) {
-    const st = tokens[p][t];
-    if (st >= 0 && st < 56) {
-      const [r, c] = coords(p, st);
-      if (map[r][c]) map[r][c].appendChild(makeToken(p, t, p === 0 && movable.includes(t)));
-    }
-  }
-}
-
-function makeToken(p, t, active) {
-  const el = document.createElement('div');
-  el.className = `token ${PLAYERS[p].cls}` + (active ? ' movable' : '');
-  if (active) el.onclick = () => moveToken(0, t);
-  return el;
-}
-
-function drawPlayers() {
-  $('players').innerHTML = PLAYERS.map((pl, i) => `
-    <div class="p-card ${i === turn ? 'activeTurn' : ''}">
-      <b>${pl.label}</b>
-      <span class="p-id-mini">${playerIds[i]}</span>
-      <span class="muted" style="margin:0;">Home: ${tokens[i].filter(x => x === 56).length}/4</span>
-    </div>
-  `).join('');
-}
-
-function validMoves(p, d) {
-  const res = [];
-  tokens[p].forEach((st, i) => { if ((st === -1 && d === 6) || (st >= 0 && st + d <= 56)) res.push(i); });
-  return res;
-}
-
-function rollDice() {
-  if (!playing || turn !== 0 || canPick) return;
-  $('roll').disabled = true;
-  playDiceKhatSequence(() => {
-    diceVal = 1 + Math.floor(Math.random() * 6);
-    $('diceDisplay').textContent = diceVal;
-    playKhatSound(390, 0.06, 'triangle', 0.16);
-    const mv = validMoves(0, diceVal);
-    if (!mv.length) {
-      $('feed').textContent = `पासा ${diceVal}: कोई चाल नहीं।`;
-      setTimeout(nextPlayer, 700);
-    } else if (mv.length === 1) {
-      setTimeout(() => moveToken(0, mv[0]), 280);
-    } else {
-      canPick = true;
-      $('feed').textContent = `पासा ${diceVal}: चमकती हुई गोटी चुनें।`;
-      drawBoard(mv);
-    }
-  });
-}
-
-function moveToken(p, t) {
-  canPick = false;
-  playKhatSound(290, 0.065, 'triangle', 0.18);
-  let bonus = (diceVal === 6);
-  tokens[p][t] = tokens[p][t] === -1 ? 0 : tokens[p][t] + diceVal;
-  if (tokens[p][t] === 56) {
-    bonus = true;
-    playKhatSound(520, 0.08, 'triangle', 0.18);
-  } else if (tokens[p][t] <= 50) {
-    const g = (START_OFFSETS[p] + tokens[p][t]) % 52;
-    if (!SAFE_INDICES.includes(g)) {
-      for (let op = 0; op < 4; op++) if (op !== p) for (let ot = 0; ot < 4; ot++) {
-        if (tokens[op][ot] >= 0 && tokens[op][ot] <= 50 && (START_OFFSETS[op] + tokens[op][ot]) % 52 === g) {
-          tokens[op][ot] = -1;
-          bonus = true;
-          playKhatSound(190, 0.11, 'sawtooth', 0.17);
-        }
-      }
-    }
-  }
-  drawBoard(); drawPlayers();
-  if (tokens[p].every(x => x === 56)) {
-    playing = false;
-    if (p === 0) {
-      playKhatSound(560, 0.14, 'triangle', 0.2);
-      balance += entryCost * 2;
-      refreshWallet();
-      alert(`बधाई हो! ${myPlayerId} जीत गया (+₹${entryCost * 2})`);
-    } else {
-      playKhatSound(210, 0.12, 'triangle', 0.15);
-      alert(`${playerIds[p]} मैच जीत गया।`);
-    }
-    $('lobbyPanel').style.display = 'block';
-    return;
-  }
-  if (bonus) {
-    if (p === 0) { $('feed').textContent = 'बोनस चांस! फिर से ROLL करें।'; $('roll').disabled = false; }
-    else setTimeout(botStep, 550);
-  } else setTimeout(nextPlayer, 500);
-}
-
-function nextPlayer() {
-  if (!playing) return;
-  turn = (turn + 1) % 4;
-  drawPlayers();
-  if (turn === 0) {
-    $('feed').textContent = `आपकी बारी (${myPlayerId})! ROLL करें।`;
-    $('roll').disabled = false;
-  } else {
-    $('feed').textContent = `${playerIds[turn]} की बारी...`;
-    setTimeout(botStep, 550);
-  }
-}
-
-function botStep() {
-  if (!playing || turn === 0) return;
-  playDiceKhatSequence(() => {
-    diceVal = 1 + Math.floor(Math.random() * 6);
-    $('diceDisplay').textContent = diceVal;
-    playKhatSound(350, 0.055, 'triangle', 0.14);
-    const mv = validMoves(turn, diceVal);
-    if (!mv.length) setTimeout(nextPlayer, 550);
-    else setTimeout(() => moveToken(turn, mv[0]), 380);
-  });
-}
-
-buildEntries();
-initFixedIdsUI();
-selectAddRupees(20, document.querySelector('#addOptions .opt-btn'));
-refreshWallet();
-</script>
-</body>
-</html>
+  if (step < 0 || step >= 
