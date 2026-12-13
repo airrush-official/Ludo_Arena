@@ -103,6 +103,7 @@
     box-shadow: 0 8px 24px rgba(0,0,0,0.35);
   }
   .panel h2 { margin: 0 0 6px; font-size: 16px; color: #f8fafc; }
+  .panel h3 { margin: 14px 0 6px; font-size: 14px; color: var(--gold); }
   .muted { color: var(--muted); font-size: 12.5px; margin: 0 0 10px; }
 
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -156,6 +157,17 @@
     font-size: 13.5px;
     cursor: pointer;
   }
+  .act-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .rej-btn {
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid #7f1d1d;
+    background: #451a1a;
+    color: #fca5a5;
+    font-weight: 800;
+    font-size: 12px;
+    cursor: pointer;
+  }
 
   .info-box {
     background: #090e17;
@@ -190,6 +202,14 @@
   .badge-ok {
     background: #143623;
     color: #4ade80;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 800;
+    font-size: 11px;
+  }
+  .badge-pend {
+    background: #3b2d0c;
+    color: #fbbf24;
     padding: 3px 8px;
     border-radius: 6px;
     font-weight: 800;
@@ -287,7 +307,6 @@
     border: 2px solid rgba(0,0,0,0.12);
   }
 
-  /* Left = Red, Top = Green, Right = Yellow, Bottom = Blue */
   .home-center {
     grid-column: 7 / 10;
     grid-row: 7 / 10;
@@ -331,7 +350,6 @@
     pointer-events: none;
   }
 
-  /* Classic Ludo Goti (Pawn) Design */
   .token {
     width: 82%;
     height: 82%;
@@ -526,15 +544,8 @@
       <input id="withdrawUpi" type="text" placeholder="अपनी UPI ID डालें (jaise name@upi)">
       <div class="info-box" id="selectedWithdrawText">Selected Option: ₹250 Withdraw</div>
       <button class="green-cta" onclick="submitWithdraw()">WITHDRAW REQUEST BHEJEIN</button>
-      <div id="withdrawHistory">
-        <div class="status-row">
-          <div>
-            <b>₹250 Withdrawal (UPI)</b><br>
-            <span class="muted" style="margin:0;">UPI ID: 9250052535@fam</span>
-          </div>
-          <span class="badge-rej">REJECTED</span>
-        </div>
-      </div>
+      <p id="withdrawMsg" class="muted" style="color:#4ade80;margin-top:8px;"></p>
+      <div id="withdrawHistory"></div>
     </div>
   </section>
 
@@ -565,7 +576,11 @@
           <div id="playerBalLog" style="margin-top:6px;font-family:monospace;line-height:1.5;"></div>
         </div>
 
-        <div id="reqList" style="margin-top:12px;"></div>
+        <h3>WITHDRAWAL REQUESTS</h3>
+        <div id="withdrawReqList"></div>
+
+        <h3>ADD MONEY REQUESTS</h3>
+        <div id="reqList"></div>
       </div>
     </div>
   </section>
@@ -633,6 +648,8 @@ const STORAGE_PID_KEY = 'ludo_arena_fixed_10digit_pid_v1';
 const STORAGE_BAL_KEY = 'ludo_arena_wallet_bal_v1';
 const STORAGE_BAL_MAP_KEY = 'ludo_arena_pid_bal_map_v1';
 const STORAGE_ADMIN_UNLOCK_KEY = 'ludo_arena_admin_unlocked_v1';
+const STORAGE_WREQ_KEY = 'ludo_arena_withdraw_reqs_v1';
+const STORAGE_ADDREQ_KEY = 'ludo_arena_add_reqs_v1';
 
 function secureRandomDigit(min, max) {
   const range = max - min + 1;
@@ -710,6 +727,23 @@ function saveBalMap(mapObj) {
   } catch (e) {}
 }
 
+function loadJsonArray(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (e) {}
+  return [];
+}
+
+function saveJsonArray(key, arr) {
+  try {
+    localStorage.setItem(key, JSON.stringify(arr));
+  } catch (e) {}
+}
+
 function isAdminUnlockedPersisted() {
   try {
     return localStorage.getItem(STORAGE_ADMIN_UNLOCK_KEY) === '1';
@@ -745,7 +779,8 @@ playerIds.forEach(pid => {
 
 let wAmount = 250;
 let addRupees = 20;
-let requests = [];
+let requests = loadJsonArray(STORAGE_ADDREQ_KEY);
+let withdrawRequests = loadJsonArray(STORAGE_WREQ_KEY);
 const UPI_ID = "9250052535@fam";
 const PAYEE_NAME = "Hasnain Raza";
 const entries = [20, 40, 50, 100];
@@ -756,6 +791,7 @@ function applyAdminLockState() {
     $('loginBox').style.display = 'none';
     $('adminBody').style.display = 'block';
     renderRequests();
+    renderWithdrawRequests();
   } else {
     $('loginBox').style.display = 'block';
     $('adminBody').style.display = 'none';
@@ -768,6 +804,7 @@ function initFixedIdsUI() {
   $('adminMyPid').textContent = myPlayerId;
   $('adminTargetPid').value = myPlayerId;
   renderPlayerBalLog();
+  renderWithdrawHistory();
   applyAdminLockState();
 }
 
@@ -794,6 +831,7 @@ function showPage(id) {
   $(id).classList.add('active');
   $('tab-' + id).classList.add('activeTab');
   if (id === 'admin') applyAdminLockState();
+  if (id === 'walletPage') renderWithdrawHistory();
 }
 
 function selectAddRupees(amt, btn) {
@@ -816,14 +854,16 @@ function submitPayment() {
   }
   playKhatSound(420, 0.07, 'triangle', 0.16);
   requests.push({ id: Date.now(), pid: myPlayerId, amount: addRupees, utr });
+  saveJsonArray(STORAGE_ADDREQ_KEY, requests);
   $('utrInput').value = '';
   $('payMsg').textContent = `Request भेज दी गई (ID: ${myPlayerId} • ₹${addRupees}, UTR: ${utr}).`;
   renderRequests();
 }
 
 function renderRequests() {
+  if (!$('reqList')) return;
   if (!requests.length) {
-    $('reqList').innerHTML = '<div class="muted">कोई pending request नहीं है।</div>';
+    $('reqList').innerHTML = '<div class="muted">कोई pending add request नहीं है।</div>';
     return;
   }
   $('reqList').innerHTML = requests.map(x => `
@@ -842,6 +882,7 @@ function approveReq(id) {
     playerBalMap[req.pid] = (playerBalMap[req.pid] || 0) + req.amount;
     if (req.pid === myPlayerId) balance = playerBalMap[myPlayerId];
     requests.splice(idx, 1);
+    saveJsonArray(STORAGE_ADDREQ_KEY, requests);
     refreshWallet();
     renderRequests();
     $('adminMsg').textContent = `ID ${req.pid} में ₹${req.amount} जोड़ दिए गए।`;
@@ -854,6 +895,74 @@ function selectWithdraw(amt, btn) {
   document.querySelectorAll('#withdrawOptions .opt-btn').forEach(b => b.classList.remove('selected'));
   btn.classList.add('selected');
   $('selectedWithdrawText').textContent = `Selected Option: ₹${amt} Withdraw`;
+}
+
+function renderWithdrawHistory() {
+  const box = $('withdrawHistory');
+  if (!box) return;
+  const mine = withdrawRequests.filter(w => w.pid === myPlayerId);
+  if (!mine.length) {
+    box.innerHTML = `<div class="muted" style="margin-top:10px;">अभी कोई withdrawal request नहीं डाली गई है।</div>`;
+    return;
+  }
+  box.innerHTML = mine.slice().reverse().map(w => {
+    const badgeClass = w.status === 'APPROVED' ? 'badge-ok' : (w.status === 'REJECTED' ? 'badge-rej' : 'badge-pend');
+    return `
+      <div class="status-row">
+        <div>
+          <b>₹${w.amount} Withdrawal (UPI)</b><br>
+          <span class="muted" style="margin:0;">ID: ${w.pid} • UPI: ${w.upi}</span>
+        </div>
+        <span class="${badgeClass}">${w.status}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderWithdrawRequests() {
+  const box = $('withdrawReqList');
+  if (!box) return;
+  if (!withdrawRequests.length) {
+    box.innerHTML = '<div class="muted">कोई withdrawal request नहीं है।</div>';
+    return;
+  }
+  box.innerHTML = withdrawRequests.slice().reverse().map(w => {
+    const badgeClass = w.status === 'APPROVED' ? 'badge-ok' : (w.status === 'REJECTED' ? 'badge-rej' : 'badge-pend');
+    const actionHtml = w.status === 'PENDING'
+      ? `<div class="act-row">
+           <button class="opt-btn selected" style="padding:6px 10px;" onclick="decideWithdraw(${w.id}, 'APPROVED')">Approve</button>
+           <button class="rej-btn" onclick="decideWithdraw(${w.id}, 'REJECTED')">Reject</button>
+         </div>`
+      : `<span class="${badgeClass}">${w.status}</span>`;
+    return `
+      <div class="status-row">
+        <div>
+          <b>₹${w.amount} Withdraw</b><br>
+          <span class="muted" style="margin:0;">ID: ${w.pid} • UPI: ${w.upi}</span>
+        </div>
+        ${actionHtml}
+      </div>
+    `;
+  }).join('');
+}
+
+function decideWithdraw(id, decision) {
+  const req = withdrawRequests.find(w => w.id === id);
+  if (!req || req.status !== 'PENDING') return;
+  req.status = decision;
+  if (decision === 'REJECTED') {
+    playerBalMap[req.pid] = (playerBalMap[req.pid] || 0) + req.amount;
+    if (req.pid === myPlayerId) balance = playerBalMap[myPlayerId];
+    playKhatSound(210, 0.1, 'sawtooth', 0.15);
+    $('adminMsg').textContent = `❌ ID ${req.pid} की ₹${req.amount} withdrawal request रिजेक्ट की गई (राशि वापस जोड़ी गई)।`;
+  } else {
+    playKhatSound(480, 0.08, 'triangle', 0.18);
+    $('adminMsg').textContent = `✅ ID ${req.pid} की ₹${req.amount} withdrawal request स्वीकृत की गई।`;
+  }
+  saveJsonArray(STORAGE_WREQ_KEY, withdrawRequests);
+  refreshWallet();
+  renderWithdrawRequests();
+  renderWithdrawHistory();
 }
 
 function submitWithdraw() {
@@ -869,11 +978,21 @@ function submitWithdraw() {
   playKhatSound(260, 0.07, 'triangle', 0.16);
   balance -= wAmount;
   refreshWallet();
-  const row = document.createElement('div');
-  row.className = 'status-row';
-  row.innerHTML = `<div><b>₹${wAmount} Withdrawal (UPI)</b><br><span class="muted" style="margin:0;">ID: ${myPlayerId} • UPI: ${upi}</span></div><span class="badge-ok">SUBMITTED</span>`;
-  $('withdrawHistory').prepend(row);
+
+  const newReq = {
+    id: Date.now(),
+    pid: myPlayerId,
+    amount: wAmount,
+    upi,
+    status: 'PENDING'
+  };
+  withdrawRequests.push(newReq);
+  saveJsonArray(STORAGE_WREQ_KEY, withdrawRequests);
+
   $('withdrawUpi').value = '';
+  $('withdrawMsg').textContent = `✅ ₹${wAmount} Withdrawal Request Admin Panel में भेज दी गई है (ID: ${myPlayerId})।`;
+  renderWithdrawHistory();
+  renderWithdrawRequests();
 }
 
 function loginAdmin() {
