@@ -120,7 +120,7 @@
   button.opt-btn:active { transform: scale(0.97); }
   button.opt-btn.selected { background: var(--blue); border-color: #60a5fa; }
 
-  input, select {
+  input {
     width: 100%;
     padding: 11px 12px;
     border-radius: 9px;
@@ -449,21 +449,20 @@
 
       <div id="adminBody" style="display:none">
         <div class="info-box">
-          ID: <b id="adminMyPid" style="color:#38bdf8;font-family:monospace;">----------</b><br>
-          बैलेंस: <b id="adminBal" style="color:#4ade80;">₹0</b> | Coins: <b id="adminCoinTotal" style="color:var(--gold);">0 Coins</b>
+          आपकी Player ID: <b id="adminMyPid" style="color:#38bdf8;font-family:monospace;">----------</b><br>
+          आपका Wallet Balance: <b id="adminBal" style="color:#4ade80;">₹0</b>
         </div>
 
-        <label class="muted" style="display:block;margin-top:10px;">Player ID चुनें या डालें (जिस ID में Coins जोड़ने हैं):</label>
-        <select id="adminPidSelect" onchange="syncAdminPidInput()"></select>
-        <input id="adminTargetPid" type="text" maxlength="10" placeholder="10-Digit Player ID डालें">
+        <label class="muted" style="display:block;margin-top:10px;">10-Digit Player ID डालें (जिसमें Free ₹ जोड़ने हैं):</label>
+        <input id="adminTargetPid" type="text" inputmode="numeric" maxlength="10" placeholder="10-Digit Player ID डालें">
 
-        <input id="addCoinInput" type="number" min="1" placeholder="Coins डालें">
-        <button class="green-cta" onclick="adminAddCoinsById()">ADD COINS TO PLAYER ID</button>
+        <input id="addAmtInput" type="number" min="1" placeholder="Free ₹ राशि डालें">
+        <button class="green-cta" onclick="adminAddFreeRupeesById()">ADD FREE ₹ TO PLAYER ID</button>
         <p id="adminMsg" class="muted" style="color:#4ade80;margin-top:8px;"></p>
 
         <div class="info-box" style="margin-top:10px;">
-          <b>Player ID Coins Records:</b>
-          <div id="playerCoinLog" style="margin-top:6px;font-family:monospace;line-height:1.5;"></div>
+          <b>Player ID Balance Records:</b>
+          <div id="playerBalLog" style="margin-top:6px;font-family:monospace;line-height:1.5;"></div>
         </div>
 
         <div id="reqList" style="margin-top:12px;"></div>
@@ -472,7 +471,7 @@
   </section>
 
   <div class="footer-note">
-    नोट: यह ब्राउज़र ऐप सिमुलेशन के रूप में चलता है; बिना बैकएंड सर्वर के अलग डिवाइस का डेटा अपने-आप सिंक नहीं होता और इसमें दिखने वाले QR/राशि/कॉइन का कोई वास्तविक मौद्रिक या बैंकिंग लेनदेन नहीं है।
+    नोट: यह ब्राउज़र ऐप सिमुलेशन के रूप में चलता है; बिना बैकएंड सर्वर के अलग डिवाइस का डेटा अपने-आप सिंक नहीं होता और इसमें दिखने वाले QR/राशि का कोई वास्तविक मौद्रिक या बैंकिंग लेनदेन नहीं है।
   </div>
 </div>
 
@@ -533,10 +532,11 @@ function toggleSound() {
   if (soundEnabled) playKhatSound(420, 0.06, 'triangle', 0.15);
 }
 
-// --- UNIQUE 10-DIGIT PLAYER IDS (PERSISTED PER USER, LOCKED) ---
+// --- STORAGE KEYS (PERSISTS UNTIL CLEAR DATA / APP DELETE) ---
 const STORAGE_PID_KEY = 'ludo_arena_fixed_10digit_pid_v1';
 const STORAGE_BAL_KEY = 'ludo_arena_wallet_bal_v1';
-const STORAGE_COINS_KEY = 'ludo_arena_coins_map_v1';
+const STORAGE_BAL_MAP_KEY = 'ludo_arena_pid_bal_map_v1';
+const STORAGE_ADMIN_UNLOCK_KEY = 'ludo_arena_admin_unlocked_v1';
 
 function secureRandomDigit(min, max) {
   const range = max - min + 1;
@@ -597,9 +597,9 @@ function saveBalance(val) {
   } catch (e) {}
 }
 
-function loadCoinsMap() {
+function loadBalMap() {
   try {
-    const raw = localStorage.getItem(STORAGE_COINS_KEY);
+    const raw = localStorage.getItem(STORAGE_BAL_MAP_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object') return parsed;
@@ -608,13 +608,34 @@ function loadCoinsMap() {
   return {};
 }
 
-function saveCoinsMap(mapObj) {
+function saveBalMap(mapObj) {
   try {
-    localStorage.setItem(STORAGE_COINS_KEY, JSON.stringify(mapObj));
+    localStorage.setItem(STORAGE_BAL_MAP_KEY, JSON.stringify(mapObj));
+  } catch (e) {}
+}
+
+function isAdminUnlockedPersisted() {
+  try {
+    return localStorage.getItem(STORAGE_ADMIN_UNLOCK_KEY) === '1';
+  } catch (e) {
+    return false;
+  }
+}
+
+function setAdminUnlockedPersisted() {
+  try {
+    localStorage.setItem(STORAGE_ADMIN_UNLOCK_KEY, '1');
   } catch (e) {}
 }
 
 const myPlayerId = loadOrCreateMy10DigitId();
+let balance = loadSavedBalance();
+let playerBalMap = loadBalMap();
+if (typeof playerBalMap[myPlayerId] !== 'number') {
+  playerBalMap[myPlayerId] = balance;
+} else {
+  balance = playerBalMap[myPlayerId];
+}
 
 function createMatchPlayers() {
   const matchUsed = new Set([myPlayerId]);
@@ -622,10 +643,8 @@ function createMatchPlayers() {
 }
 
 let playerIds = createMatchPlayers();
-let balance = loadSavedBalance();
-let playerCoinsMap = loadCoinsMap();
 playerIds.forEach(pid => {
-  if (typeof playerCoinsMap[pid] !== 'number') playerCoinsMap[pid] = 0;
+  if (typeof playerBalMap[pid] !== 'number') playerBalMap[pid] = 0;
 });
 
 let wAmount = 250;
@@ -636,11 +655,14 @@ const PAYEE_NAME = "Hasnain Raza";
 const entries = [20, 40, 50, 100];
 const $ = id => document.getElementById(id);
 
-function refreshAdminPlayerDropdown() {
-  const sel = $('adminPidSelect');
-  sel.innerHTML = playerIds.map(pid => `<option value="${pid}">${pid}</option>`).join('');
-  if (!/^\d{10}$/.test($('adminTargetPid').value)) {
-    $('adminTargetPid').value = myPlayerId;
+function applyAdminLockState() {
+  if (isAdminUnlockedPersisted()) {
+    $('loginBox').style.display = 'none';
+    $('adminBody').style.display = 'block';
+    renderRequests();
+  } else {
+    $('loginBox').style.display = 'block';
+    $('adminBody').style.display = 'none';
   }
 }
 
@@ -648,28 +670,25 @@ function initFixedIdsUI() {
   $('hdrPid').textContent = `ID: ${myPlayerId}`;
   $('myPidText').textContent = myPlayerId;
   $('adminMyPid').textContent = myPlayerId;
-  refreshAdminPlayerDropdown();
-  renderPlayerCoinLog();
+  $('adminTargetPid').value = myPlayerId;
+  renderPlayerBalLog();
+  applyAdminLockState();
 }
 
-function syncAdminPidInput() {
-  $('adminTargetPid').value = $('adminPidSelect').value;
-}
-
-function renderPlayerCoinLog() {
-  saveCoinsMap(playerCoinsMap);
-  const lines = Object.entries(playerCoinsMap)
-    .map(([pid, c]) => `${pid}: ${c} Coins`)
+function renderPlayerBalLog() {
+  saveBalMap(playerBalMap);
+  const lines = Object.entries(playerBalMap)
+    .map(([pid, amt]) => `${pid}: ₹${amt}`)
     .join('<br>');
-  if ($('playerCoinLog')) $('playerCoinLog').innerHTML = lines || `${myPlayerId}: 0 Coins`;
-  if ($('adminCoinTotal')) $('adminCoinTotal').textContent = `${playerCoinsMap[myPlayerId] || 0} Coins`;
+  if ($('playerBalLog')) $('playerBalLog').innerHTML = lines || `${myPlayerId}: ₹0`;
 }
 
 function refreshWallet() {
+  playerBalMap[myPlayerId] = balance;
   saveBalance(balance);
   $('balance').textContent = '₹' + balance;
   $('adminBal').textContent = '₹' + balance;
-  renderPlayerCoinLog();
+  renderPlayerBalLog();
 }
 
 function showPage(id) {
@@ -678,6 +697,7 @@ function showPage(id) {
   document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('activeTab'));
   $(id).classList.add('active');
   $('tab-' + id).classList.add('activeTab');
+  if (id === 'admin') applyAdminLockState();
 }
 
 function selectAddRupees(amt, btn) {
@@ -723,11 +743,12 @@ function approveReq(id) {
   if (idx > -1) {
     playKhatSound(480, 0.08, 'triangle', 0.18);
     const req = requests[idx];
-    if (req.pid === myPlayerId) balance += req.amount;
+    playerBalMap[req.pid] = (playerBalMap[req.pid] || 0) + req.amount;
+    if (req.pid === myPlayerId) balance = playerBalMap[myPlayerId];
     requests.splice(idx, 1);
     refreshWallet();
     renderRequests();
-    $('adminMsg').textContent = `ID ${req.pid} के लिए ₹${req.amount} स्वीकृत किया गया।`;
+    $('adminMsg').textContent = `ID ${req.pid} में ₹${req.amount} जोड़ दिए गए।`;
   }
 }
 
@@ -762,19 +783,17 @@ function submitWithdraw() {
 function loginAdmin() {
   if ($('passInput').value === '@hasnain0.1') {
     playKhatSound(440, 0.07, 'triangle', 0.16);
-    $('loginBox').style.display = 'none';
-    $('adminBody').style.display = 'block';
-    $('adminTargetPid').value = myPlayerId;
-    renderRequests();
+    setAdminUnlockedPersisted();
+    applyAdminLockState();
   } else {
     playKhatSound(170, 0.12, 'sawtooth', 0.15);
     alert('गलत Admin Password!');
   }
 }
 
-function adminAddCoinsById() {
+function adminAddFreeRupeesById() {
   const targetPid = ($('adminTargetPid').value || '').trim();
-  const n = Number($('addCoinInput').value);
+  const n = Number($('addAmtInput').value);
   if (!/^\d{10}$/.test(targetPid)) {
     alert('कृपया सही 10-digit Player ID डालें।');
     return;
@@ -782,12 +801,15 @@ function adminAddCoinsById() {
   if (n > 0 && Number.isFinite(n)) {
     playKhatSound(460, 0.08, 'triangle', 0.18);
     const addVal = Math.floor(n);
-    playerCoinsMap[targetPid] = (playerCoinsMap[targetPid] || 0) + addVal;
-    $('addCoinInput').value = '';
-    renderPlayerCoinLog();
-    $('adminMsg').textContent = `✅ Player ID [${targetPid}] में ${addVal} Coins जोड़ दिए गए! (कुल: ${playerCoinsMap[targetPid]} Coins)`;
+    playerBalMap[targetPid] = (playerBalMap[targetPid] || 0) + addVal;
+    if (targetPid === myPlayerId) {
+      balance = playerBalMap[myPlayerId];
+    }
+    refreshWallet();
+    $('addAmtInput').value = '';
+    $('adminMsg').textContent = `✅ Player ID [${targetPid}] में ₹${addVal} जोड़ दिए गए! (कुल: ₹${playerBalMap[targetPid]})`;
   } else {
-    alert('सही Coins संख्या डालें।');
+    alert('सही राशि डालें।');
   }
 }
 
@@ -827,9 +849,8 @@ function startMatch(cost) {
   balance -= cost;
   playerIds = createMatchPlayers();
   playerIds.forEach(pid => {
-    if (typeof playerCoinsMap[pid] !== 'number') playerCoinsMap[pid] = 0;
+    if (typeof playerBalMap[pid] !== 'number') playerBalMap[pid] = 0;
   });
-  refreshAdminPlayerDropdown();
   refreshWallet();
   entryCost = cost;
   tokens = [[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]];
