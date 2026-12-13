@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demo Ludo Arena (Virtual Coins Only)</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --muted: #94a3b8;
+    --gold: #fbbf24;
+    --green: #10b981;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --yellow: #f59e0b;
+  }
+  * { box-sizing: border-box; user-select: none; }
+  body {
+    margin: 0;
+    background: linear-gradient(145deg, #0b1120, #1e293b);
+    color: #f8fafc;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  header {
+    padding: 14px;
+    text-align: center;
+    background: #090d16;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    border-bottom: 1px solid #334155;
+  }
+  h1 { margin: 0; font-size: 20px; letter-spacing: 0.5px; color: var(--gold); }
+  header small { color: #38bdf8; font-weight: 600; }
+  .wrap { max-width: 620px; margin: auto; padding: 12px; }
+
+  .wallet {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    border: 1px solid #334155;
+    padding: 14px 18px;
+    border-radius: 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+  .balance { font-size: 26px; font-weight: 800; color: var(--gold); }
+
+  .tabs { display: flex; gap: 8px; margin: 12px 0; }
+  .tabs button { flex: 1; background: #1e293b; border: 1px solid #334155; }
+  .tabs button.activeTab { background: var(--gold); color: #0f172a; border-color: var(--gold); }
+  .tabs button.adminTab { flex: 0.55; background: #0f172a; border-color: #475569; color: #cbd5e1; }
+  .tabs button.adminTab.activeTab { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
+
+  button {
+    border: 0;
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-weight: 700;
+    background: #334155;
+    color: white;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  button:active { transform: scale(0.97); }
+  button.primary { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; }
+  button.greenBtn { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .panel {
+    background: var(--panel);
+    padding: 15px;
+    border-radius: 16px;
+    margin: 12px 0;
+    border: 1px solid #334155;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.25);
+  }
+  h2 { font-size: 17px; margin: 0 0 10px; color: #e2e8f0; }
+  .muted { color: var(--muted); font-size: 13px; }
+
+  .modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .mode {
+    padding: 14px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    text-align: left;
+  }
+  .mode:hover, .mode.selectedMode { border-color: var(--gold); background: #162238; }
+  .mode strong { display: block; font-size: 18px; color: var(--gold); margin-bottom: 3px; }
+  .mode span { font-size: 12px; color: #34d399; font-weight: 600; }
+
+  .inline-qr-box {
+    display: none;
+    margin-top: 14px;
+    background: #0f172a;
+    border: 1.5px dashed var(--gold);
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center;
+  }
+  .qr-card {
+    background: #fff;
+    padding: 12px;
+    border-radius: 14px;
+    display: inline-block;
+    margin: 10px 0;
+  }
+  .upi-row {
+    background: #1e293b;
+    border: 1px solid #475569;
+    padding: 9px 12px;
+    border-radius: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 8px 0;
+    font-family: monospace;
+    font-size: 14px;
+  }
+
+  #board {
+    width: min(92vw, 420px);
+    height: min(92vw, 420px);
+    margin: 10px auto;
+    background: #ffffff;
+    border: 6px solid #334155;
+    border-radius: 10px;
+    display: grid;
+    grid-template-columns: repeat(15, 1fr);
+    grid-template-rows: repeat(15, 1fr);
+    position: relative;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  }
+  .cell {
+    border: 0.5px solid #cbd5e1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    font-size: 12px;
+    color: #475569;
+  }
+  .bg-red { background: #ef4444; }
+  .bg-green { background: #10b981; }
+  .bg-yellow { background: #f59e0b; }
+  .bg-blue { background: #3b82f6; }
+  .safe-star::after { content: '★'; font-size: 13px; color: rgba(0,0,0,0.35); position: absolute; }
+
+  .yard {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 8px;
+    padding: 14px;
+    border: 2px solid rgba(0,0,0,0.15);
+  }
+  .yard-slot {
+    background: #fff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.2);
+  }
+
+  .home-center {
+    grid-column: 7 / 10;
+    grid-row: 7 / 10;
+    background: conic-gradient(
+      from 45deg,
+      #10b981 0deg 90deg,
+      #f59e0b 90deg 180deg,
+      #3b82f6 180deg 270deg,
+      #ef4444 270deg 360deg
+    );
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    color: white;
+    text-shadow: 0 1px 3px #000;
+    font-size: 11px;
+    border: 1px solid #334155;
+  }
+
+  .token {
+    width: 78%;
+    height: 78%;
+    border-radius: 50%;
+    border: 2px solid #ffffff;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.5);
+    z-index: 5;
+    transition: transform 0.2s;
+  }
+  .t-red { background: radial-gradient(circle at 30% 30%, #ff7b7b, #b91c1c); }
+  .t-green { background: radial-gradient(circle at 30% 30%, #6ee7b7, #047857); }
+  .t-yellow { background: radial-gradient(circle at 30% 30%, #fde047, #b45309); }
+  .t-blue { background: radial-gradient(circle at 30% 30%, #93c5fd, #1d4ed8); }
+
+  .movable {
+    animation: pulse 0.7s infinite alternate;
+    cursor: pointer;
+    box-shadow: 0 0 0 3px #000, 0 0 10px #fff;
+    z-index: 9;
+  }
+  @keyframes pulse {
+    from { transform: scale(0.95); }
+    to { transform: scale(1.22); }
+  }
+
+  .players-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+  .p-card {
+    padding: 7px;
+    border-radius: 8px;
+    background: #0f172a;
+    text-align: center;
+    font-size: 11.5px;
+    border: 1px solid #334155;
+  }
+  .p-card.activeTurn { border-color: var(--gold); background: #1e293b; box-shadow: 0 0 10px rgba(251,191,36,0.25); }
+
+  .dice-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #0f172a;
+    padding: 10px 14px;
+    border-radius: 12px;
+    margin-bottom: 8px;
+    border: 1px solid #334155;
+  }
+  #diceDisplay {
+    font-size: 26px;
+    font-weight: 900;
+    background: #fff;
+    color: #0f172a;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+  }
+
+  .page { display: none; }
+  .page.active { display: block; }
+  input {
+    width: 100%;
+    padding: 11px;
+    border-radius: 10px;
+    border: 1px solid #475569;
+    background: #0f172a;
+    color: white;
+    margin: 6px 0;
+    font-size: 14px;
+  }
+  .req-item {
+    background: #0f172a;
+    border: 1px solid #334155;
+    padding: 10px;
+    border-radius: 10px;
+    margin-top: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+  }
+  .notice {
+    background: #292112;
+    border-left: 4px solid var(--gold);
+    padding: 10px 12px;
+    border-radius: 8px;
+    color: #fde68a;
+    font-size: 12.5px;
+    margin-top: 14px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎲 DEMO LUDO ARENA</h1>
+  <small>केवल अभ्यास के लिए • 100% Virtual Demo Coins (कोई असली पैसा नहीं)</small>
+</header>
+
+<div class="wrap">
+  <div class="wallet">
+    <div>
+      <div class="muted">Demo Wallet Balance (नया यूज़र: 0)</div>
+      <div class="balance" id="balance">0 🪙</div>
+    </div>
+    <button class="greenBtn" onclick="showPage('walletPage')">+ Demo Coins</button>
+  </div>
+
+  <div class="tabs">
+    <button id="tab-game" class="activeTab" onclick="showPage('game')">🎮 पेज 1: गेम</button>
+    <button id="tab-walletPage" onclick="showPage('walletPage')">🪙 पेज 2: कॉइन / निकासी</button>
+    <button id="tab-admin" class="adminTab" onclick="showPage('admin')">⚙ Admin</button>
+  </div>
+
+  <section id="game" class="page active">
+    <div class="panel" id="lobbyPanel">
+      <h2>एंट्री चुनें (आप + 3 Bots)</h2>
+      <div class="modes" id="modes"></div>
+      <p class="muted" style="margin-top:10px;">
+        • 10 🪙 पर जीत = 20 🪙 | 20 🪙 पर जीत = 40 🪙<br>
+        • 40 🪙 पर जीत = 80 🪙 | 50 🪙 पर जीत = 100 🪙
+      </p>
+    </div>
+
+    <div class="panel" id="match" style="display:none">
+      <div class="dice-box">
+        <div>
+          <b id="matchTitle" style="color:var(--gold);font-size:15px;">10 🪙 Match</b>
+          <div id="feed" class="muted" style="color:#f8fafc;margin-top:2px;">आपकी बारी (No. 1)! पासा फेंकें।</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div id="diceDisplay">🎲</div>
+          <button class="primary" id="roll" onclick="rollDice()">Roll</button>
+        </div>
+      </div>
+
+      <div id="board"></div>
+      <div class="players-bar" id="players"></div>
+    </div>
+  </section>
+
+  <section id="walletPage" class="page">
+    <div class="panel">
+      <h2>Add Demo Coins (कम से कम 20 🪙)</h2>
+      <p class="muted">किसी भी विकल्प पर टैप करें, नीचे QR बॉक्स खुल जाएगा:</p>
+      <div class="modes" id="addModes">
+        <button class="mode" onclick="selectAddCoin(20, this)"><strong>20 🪙</strong><span>Demo Coins जोड़ें</span></button>
+        <button class="mode" onclick="selectAddCoin(50, this)"><strong>50 🪙</strong><span>Demo Coins जोड़ें</span></button>
+        <button class="mode" onclick="selectAddCoin(100, this)"><strong>100 🪙</strong><span>Demo Coins जोड़ें</span></button>
+        <button class="mode" onclick="selectAddCoin(500, this)"><strong>500 🪙</strong><span>Demo Coins जोड़ें</span></button>
+      </div>
+
+      <div class="inline-qr-box" id="inlineQrBox">
+        <div style="color:var(--gold);font-weight:700;font-size:15px;">Hasnain Raza • <span id="selectedCoinText">20</span> Demo Coins</div>
+        <div class="muted" style="font-size:12px;">QR / UPI ID (केवल डेमो परीक्षण के लिए)</div>
+
+        <div class="qr-card">
+          <img id="demoQrImg" src="" alt="QR Code" style="width:170px;height:170px;display:block;">
+        </div>
+
+        <div class="upi-row">
+          <span>9250052535@fam</span>
+          <button onclick="copyUPI()" style="padding:5px 10px;font-size:12px;background:#334155;">Copy</button>
+        </div>
+
+        <input id="demoUtrInput" type="text" placeholder="Demo UTR / Reference नंबर डालें (उदा. 123456)">
+        <button class="greenBtn" style="width:100%;" onclick="submitDemoRequest()">UTR सबमिट करें (Admin को भेजें)</button>
+        <p id="addStatusMsg" class="muted" style="color:#34d399;margin-top:8px;"></p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Demo Withdrawal (न्यूनतम 250 🪙)</h2>
+      <p class="muted">केवल स्क्रीन परीक्षण; कोई असली बैंक या UPI भुगतान नहीं होता।</p>
+      <div class="modes">
+        <button class="mode" onclick="withdraw(250)"><strong>250 🪙</strong><span>Demo Withdrawal</span></button>
+        <button class="mode" onclick="withdraw(400)"><strong>400 🪙</strong><span>Demo Withdrawal</span></button>
+        <button class="mode" onclick="withdraw(500)"><strong>500 🪙</strong><span>Demo Withdrawal</span></button>
+      </div>
+      <p id="withdrawMsg" style="color:var(--gold);font-size:13px;margin-top:10px;"></p>
+    </div>
+  </section>
+
+  <section id="admin" class="page">
+    <div class="panel">
+      <h2>⚙ Admin Panel (Demo)</h2>
+      <p class="muted">पासवर्ड डालकर Admin Panel खोलें</p>
+      <div id="login">
+        <input id="pass" type="password" placeholder="Admin Password डालें">
+        <button class="primary" onclick="login()">Admin Panel खोलें</button>
+      </div>
+
+      <div id="adminTools" style="display:none">
+        <div style="background:#0f172a;padding:12px;border-radius:10px;border:1px solid #334155;margin-bottom:12px;">
+          <div class="muted">यूज़र का वर्तमान Demo Balance:</div>
+          <div style="font-size:22px;font-weight:800;color:var(--gold);" id="adminBalance">0 🪙</div>
+        </div>
+
+        <h3 style="font-size:15px;margin:10px 0 6px;">फ्री Demo Coins जोड़ें</h3>
+        <input id="adminAmount" type="number" min="1" placeholder="Demo Coins की संख्या लिखें">
+        <button class="greenBtn" style="width:100%;" onclick="adminAdd()">फ्री Demo Coins जोड़ें</button>
+        <p id="adminMsg" style="color:#34d399;font-size:13px;"></p>
+
+        <h3 style="font-size:15px;margin:16px 0 6px;">यूज़र की UTR रिक्वेस्ट</h3>
+        <div id="pendingList" class="muted">अभी कोई पेंडिंग रिक्वेस्ट नहीं है।</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="notice">
+    <b>नोट:</b> यह एक पूर्णतः वर्चुअल Front-End Demo है। इसमें उपयोग होने वाले कॉइन और निकासी केवल अभ्यास और परीक्षण के लिए हैं—इनका कोई वास्तविक आर्थिक मूल्य नहीं है।
+  </div>
+</div>
+
+<script>
+let balance = 0;
+let selectedAddAmount = 0;
+let pendingRequests = [];
+const UPI_ID = "9250052535@fam";
+const PAYEE_NAME = "Hasnain Raza";
+const modes = [10, 20, 40, 50];
+const $ = id => document.getElementById(id);
+
+function update() {
+  $('balance').textContent = balance + ' 🪙';
+  $('adminBalance').textContent = balance + ' 🪙';
+}
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('activeTab'));
+  $(id).classList.add('active');
+  if ($('tab-' + id)) $('tab-' + id).classList.add('activeTab');
+}
+
+function selectAddCoin(amt, btnEl) {
+  selectedAddAmount = amt;
+  document.querySelectorAll('#addModes .mode').forEach(b => b.classList.remove('selectedMode'));
+  if (btnEl) btnEl.classList.add('selectedMode');
+
+  $('selectedCoinText').textContent = amt;
+  $('demoUtrInput').value = '';
+  $('addStatusMsg').textContent = '';
+
+  const qrPayload = `upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent(PAYEE_NAME)}&cu=INR`;
+  $('demoQrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(qrPayload)}`;
+  $('inlineQrBox').style.display = 'block';
+}
+
+function copyUPI() {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(UPI_ID);
+  }
+  alert('UPI ID कॉपी हो गई: ' + UPI_ID);
+}
+
+function submitDemoRequest() {
+  let utr = $('demoUtrInput').value.trim();
+  if (utr.length < 4) {
+    alert('कृपया कम से कम 4 अंकों का UTR नंबर दर्ज करें।');
+    return;
+  }
+  pendingRequests.push({ id: Date.now(), amount: selectedAddAmount, utr: utr });
+  $('demoUtrInput').value = '';
+  $('addStatusMsg').textContent = `✅ ${selectedAddAmount} Demo Coins की रिक्वेस्ट (UTR: ${utr}) Admin Panel में भेज दी गई है!`;
+  renderPendingRequests();
+}
+
+function renderPendingRequests() {
+  const list = $('pendingList');
+  if (pendingRequests.length === 0) {
+    list.innerHTML = '<div class="muted">अभी कोई पेंडिंग रिक्वेस्ट नहीं है।</div>';
+    return;
+  }
+  list.innerHTML = pendingRequests.map(req => `
+    <div class="req-item">
+      <div>
+        <b style="color:var(--gold);">${req.amount} 🪙</b><br>
+        <span class="muted">UTR: ${req.utr}</span>
+      </div>
+      <button class="greenBtn" style="padding:7px 12px;font-size:12px;" onclick="approveRequest(${req.id})">Approve</button>
+    </div>
+  `).join('');
+}
+
+function approveRequest(reqId) {
+  const idx = pendingRequests.findIndex(r => r.id === reqId);
+  if (idx !== -1) {
+    const req = pendingRequests[idx];
+    balance += req.amount;
+    pendingRequests.splice(idx, 1);
+    update();
+    renderPendingRequests();
+    $('adminMsg').textContent = `✅ UTR ${req.utr} अप्रूव! ${req.amount} Demo Coins जोड़ दिए गए।`;
+  }
+}
+
+function withdraw(n) {
+  if (balance >= n) {
+    balance -= n;
+    update();
+    $('withdrawMsg').textContent = `✅ ${n} Demo Coins की निकासी रिक्वेस्ट दर्ज की गई (केवल डेमो परीक्षण; कोई असली भुगतान नहीं)।`;
+  } else {
+    $('withdrawMsg').textContent = `❌ पर्याप्त बैलेंस नहीं है (${n} 🪙 आवश्यक)।`;
+  }
+}
+
+function login() {
+  if ($('pass').value === '@hasnain0.1') {
+    $('login').style.display = 'none';
+    $('adminTools').style.display = 'block';
+    renderPendingRequests();
+  } else {
+    alert('गलत Admin Password!');
+  }
+}
+
+function adminAdd() {
+  let n = Number($('adminAmount').value);
+  if (n > 0 && Number.isFinite(n)) {
+    balance += Math.floor(n);
+    update();
+    $('adminAmount').value = '';
+    $('adminMsg').textContent = `✅ ${Math.floor(n)} फ्री Demo Coins वॉलेट में जोड़ दिए गए!`;
+  } else {
+    alert('कृपया सही संख्या दर्ज करें।');
+  }
+}
+
+const MAIN_PATH = [
+  [6,1],[6,2],[6,3],[6,4],[6,5],
+  [5,6],[4,6],[3,6],[2,6],[1,6],[0,6],
+  [0,7],[0,8],
+  [1,8],[2,8],[3,8],[4,8],[5,8],
+  [6,9],[6,10],[6,11],[6,12],[6,13],[6,14],
+  [7,14],[8,14],
+  [8,13],[8,12],[8,11],[8,10],[8,9],
+  [9,8],[10,8],[11,8],[12,8],[13,8],[14,8],
+  [14,7],[14,6],
+  [13,6],[12,6],[11,6],[10,6],[9,6],
+  [8,5],[8,4],[8,3],[8,2],[8,1],[8,0],
+  [7,0],[6,0]
+];
+
+const HOME_PATHS = {
+  0: [[7,1],[7,2],[7,3],[7,4],[7,5]],
+  1: [[1,7],[2,7],[3,7],[4,7],[5,7]],
+  2: [[7,13],[7,12],[7,11],[7,10],[7,9]],
+  3: [[13,7],[12,7],[11,7],[10,7],[9,7]]
+};
+
+const START_OFFSETS = [0, 13, 26, 39];
+const SAFE_INDICES = [0, 8, 13, 21, 26, 34, 39, 47];
+const PLAYER_INFO = [
+  { name: '1. आप (You)', cls: 't-red' },
+  { name: '2. Bot 2', cls: 't-green' },
+  { name: '3. Bot 3', cls: 't-yellow' },
+  { name: '4. Bot 4', cls: 't-blue' }
+];
+
+let tokens = [[-1,-1,-1,-1], [-1,-1,-1,-1], [-1,-1,-1,-1], [-1,-1,-1,-1]];
+let entry = 0, current = 0, dice = 0, waitingForMove = false, gameActive = false;
+
+function buildModes() {
+  $('modes').innerHTML = modes.map(n => `
+    <button class="mode" onclick="startGame(${n})">
+      <strong>${n} 🪙 Entry</strong>
+      <span>जीतने पर ${n * 2} 🪙</span>
+    </button>
+  `).join('');
+}
+
+function startGame(n) {
+  if (balance < n) {
+    alert(`Demo Wallet में कम से कम ${n} कॉइन होने चाहिए। पहले 'पेज 2: कॉइन / निकासी' से Demo Coins जोड़ें।`);
+    showPage('walletPage');
+    return;
+  }
+  balance -= n;
+  update();
+  entry = n;
+  tokens = [[-1,-1,-1,-1], [-1,-1,-1,-1], [-1,-1,-1,-1], [-1,-1,-1,-1]];
+  current = 0;
+  dice = 0;
+  waitingForMove = false;
+  gameActive = true;
+
+  $('lobbyPanel').style.display = 'none';
+  $('match').style.display = 'block';
+  $('matchTitle').textContent = `${n} 🪙 Match (Win: ${n * 2} 🪙)`;
+  $('diceDisplay').textContent = '🎲';
+  $('feed').textContent = 'आपकी बारी (No. 1)! पासा फेंकें।';
+  $('roll').disabled = false;
+  renderBoard();
+  renderPlayers();
+}
+
+function getCoords(pIdx, step) {
+  if (step < 0 || step >= 56) return null;
+  if (step <= 50) {
+    let globalIdx = (START_OFFSETS[pIdx] + step) % 52;
+    return MAIN_PATH[globalIdx];
+  } else {
+    return HOME_PATHS[pIdx][step - 51];
+  }
+}
+
+function renderBoard(movableIndices = []) {
+  const b = $('board');
+  b.innerHTML = '';
+  let cellMap = Array.from({ length: 15 }, () => Array(15).fill(null));
+
+  for (let r = 0; r < 15; r++) {
+    for (let c = 0; c < 15; c++) {
+      if ((r < 6 && c < 6) || (r < 6 && c > 8) || (r > 8 && c < 6) || (r > 8 && c > 8)) continue;
+      if (r >= 6 && r <= 8 && c >= 6 && c <= 8) continue;
+
+      let d = document.createElement('div');
+      d.className = 'cell';
+      d.style.gridRow = r + 1;
+      d.style.gridColumn = c + 1;
+
+      if ((r === 7 && c >= 1 && c <= 5) || (r === 6 && c === 1)) d.classList.add('bg-red');
+      if ((c === 7 && r >= 1 && r <= 5) || (r === 1 && c === 8)) d.classList.add('bg-green');
+      if ((r === 7 && c >= 9 && c <= 13) || (r === 8 && c === 13)) d.classList.add('bg-yellow');
+      if ((c === 7 && r >= 9 && r <= 13) || (r === 13 && c === 6)) d.classList.add('bg-blue');
+
+      SAFE_INDICES.forEach(idx => {
+        let [sr, sc] = MAIN_PATH[idx];
+        if (sr === r && sc === c) d.classList.add('safe-star');
+      });
+
+      b.appendChild(d);
+      cellMap[r][c] = d;
+    }
+  }
+
+  const yardPositions = [
+    { r: '1/7', c: '1/7', bg: 'bg-red', p: 0 },
+    { r: '1/7', c: '10/16', bg: 'bg-green', p: 1 },
+    { r: '10/16', c: '10/16', bg: 'bg-yellow', p: 2 },
+    { r: '10/16', c: '1/7', bg: 'bg-blue', p: 3 }
+  ];
+
+  yardPositions.forEach(y => {
+    let yard = document.createElement('div');
+    yard.className = `yard ${y.bg}`;
+    yard.style.gridRow = y.r;
+    yard.style.gridColumn = y.c;
+
+    for (let t = 0; t < 4; t++) {
+      let slot = document.createElement('div');
+      slot.className = 'yard-slot';
+      if (tokens[y.p][t] === -1) {
+        let tok = createTokenEl(y.p, t, y.p === 0 && movableIndices.includes(t));
+        slot.appendChild(tok);
+      }
+      yard.appendChild(slot);
+    }
+    b.appendChild(yard);
+  });
+
+  let home = document.createElement('div');
+  home.className = 'home-center';
+  home.textContent = 'HOME';
+  b.appendChild(home);
+
+  for (let p = 0; p < 4; p++) {
+    for (let t = 0; t < 4; t++) {
+      let step = tokens[p][t];
+      if (step >= 0 && step < 56) {
+        let [r, c] = getCoords(p, step);
+        let cell = cellMap[r][c];
+        if (cell) {
+          let tok = createTokenEl(p, t, p === 0 && movableIndices.includes(t));
+          cell.appendChild(tok);
+        }
+      }
+    }
+  }
+}
+
+function createTokenEl(pIdx, tIdx, isMovable) {
+  let tok = document.createElement('div');
+  tok.className = `token ${PLAYER_INFO[pIdx].cls}` + (isMovable ? ' movable' : '');
+  if (isMovable) {
+    tok.onclick = () => executeMove(0, tIdx);
+  }
+  return tok;
+}
+
+function renderPlayers() {
+  $('players').innerHTML = PLAYER_INFO.map((p, i) => {
+    let finished = tokens[i].filter(s => s === 56).length;
+    return `
+      <div class="p-card ${i === current ? 'activeTurn' : ''}">
+        <b>${p.name}</b><br>
+        <span class="muted">Home: ${finished}/4</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function getValidMoves(pIdx, d) {
+  let valid = [];
+  tokens[pIdx].forEach((step, idx) => {
+    if (step === -1 && d === 6) valid.push(idx);
+    else if (step >= 0 && step + d <= 56) valid.push(idx);
+  });
+  return valid;
+}
+
+function rollDice() {
+  if (!gameActive || current !== 0 || waitingForMove) return;
+  $('roll').disabled = true;
+  dice = 1 + Math.floor(Math.random() * 6);
+  $('diceDisplay').textContent = dice;
+
+  let valid = getValidMoves(0, dice);
+  if (valid.length === 0) {
+    $('feed').textContent = `आपका ${dice} आया, कोई चाल उपलब्ध नहीं है।`;
+    setTimeout(nextTurn, 850);
+  } else if (valid.length === 1) {
+    $('feed').textContent = `आपका ${dice} आया, गोटी चल रही है...`;
+    setTimeout(() => executeMove(0, valid[0]), 400);
+  } else {
+    waitingForMove = true;
+    $('feed').textContent = `आपका ${dice} आया! चमकती हुई गोटी पर टैप करें।`;
+    renderBoard(valid);
+  }
+}
+
+function executeMove(pIdx, tIdx) {
+  waitingForMove = false;
+  let step = tokens[pIdx][tIdx];
+  let extraTurn = (dice === 6);
+
+  if (step === -1) {
+    tokens[pIdx][tIdx] = 0;
+  } else {
+    tokens[pIdx][tIdx] += dice;
+  }
+
+  let newStep = tokens[pIdx][tIdx];
+  if (newStep === 56) {
+    extraTurn = true;
+    $('feed').textContent = `${PLAYER_INFO[pIdx].name} की एक गोटी HOME पहुँच गई!`;
+  } else if (newStep <= 50) {
+    let myGlobal = (START_OFFSETS[pIdx] + newStep) % 52;
+    if (!SAFE_INDICES.includes(myGlobal)) {
+      for (let opp = 0; opp < 4; opp++) {
+        if (opp === pIdx) continue;
+        for (let ot = 0; ot < 4; ot++) {
+          let oppStep = tokens[opp][ot];
+          if (oppStep >= 0 && oppStep <= 50) {
+            let oppGlobal = (START_OFFSETS[opp] + oppStep) % 52;
+            if (oppGlobal === myGlobal) {
+              tokens[opp][ot] = -1;
+              extraTurn = true;
+              $('feed').textContent = `💥 ${PLAYER_INFO[pIdx].name} ने ${PLAYER_INFO[opp].name} की गोटी काट दी!`;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  renderBoard();
+  renderPlayers();
+
+  if (tokens[pIdx].every(s => s === 56)) {
+    gameActive = false;
+    if (pIdx === 0) {
+      let winCoins = entry * 2;
+      balance += winCoins;
+      update();
+      $('feed').textContent = `🎉 आप (No. 1) मैच जीत गए! ${winCoins} Demo Coins जोड़े गए।`;
+      alert(`🎉 बधाई हो! आप मैच जीत गए और आपको ${winCoins} Demo Coins मिले!`);
+    } else {
+      $('feed').textContent = `${PLAYER_INFO[pIdx].name} मैच जीत गया! अगली बार फिर कोशिश करें।`;
+      alert(`${PLAYER_INFO[pIdx].name} ने मैच जीत लिया!`);
+    }
+    $('lobbyPanel').style.display = 'block';
+    return;
+  }
+
+  if (extraTurn) {
+    if (pIdx === 0) {
+      $('feed').textContent = 'बोनस चांस! फिर से पासा फेंकें।';
+      $('roll').disabled = false;
+    } else {
+      setTimeout(botPlay, 650);
+    }
+  } else {
+    setTimeout(nextTurn, 600);
+  }
+}
+
+function nextTurn() {
+  if (!gameActive) return;
+  current = (current + 1) % 4;
+  renderPlayers();
+  if (current === 0) {
+    $('feed').textContent = 'अब आपकी बारी (No. 1)! पासा फेंकें।';
+    $('roll').disabled = false;
+  } else {
+    $('feed').textContent = `${PLAYER_INFO[current].name} की बारी...`;
+    setTimeout(botPlay, 650);
+  }
+}
+
+function botPlay() {
+  if (!gameActive || current === 0) return;
+  dice = 1 + Math.floor(Math.random() * 6);
+  $('diceDisplay').textContent = dice;
+  let valid = getValidMoves(current, dice);
+
+  if (valid.length === 0) {
+    $('feed').textContent = `${PLAYER_INFO[current].name} का ${dice} आया (कोई चाल नहीं)`;
+    setTimeout(nextTurn, 650);
+  } else {
+    let chosen = valid[Math.floor(Math.random() * valid.length)];
+    for (let idx of valid) {
+      if (tokens[current][idx] === -1) { chosen = idx; break; }
+    }
+    $('feed').textContent = `${PLAYER_INFO[current].name} का ${dice} आया`;
+    setTimeout(() => executeMove(current, chosen), 500);
+  }
+}
+
+buildModes();
+update();
+</script>
+</body>
+</html>
